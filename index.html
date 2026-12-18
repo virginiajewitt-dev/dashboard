@@ -218,6 +218,7 @@ section{margin:0 0 26px;scroll-margin-top:60px}
   </header>
   <div class="quote" id="quote"><div class="q-text" id="qText"></div><div class="q-meta"><b id="qAuth"></b><span class="q-tag" id="qTag"></span></div><button class="ghost small" data-act="quoteNew" aria-label="Show another quote">↻ Another</button></div>
   <a class="pill-alert" id="parentsAlert" href="#parents" hidden></a>
+  <a class="pill-alert" id="inboxAlert" href="#todos" hidden></a>
   <nav class="jump">
     <a href="#today">Today</a><a href="#todos">To-do</a><a href="#parents">Parents</a><a href="#habits">Habits</a><a href="#week">This week</a><a href="#month">Month</a>
     <a href="#dump">Brain dump</a><a href="#launch">Launch</a><a href="#goals">Goals</a>
@@ -413,7 +414,7 @@ const DEFAULT_GOALS = {
 };
 const DEFAULTS = {
   todos: () => ({ items: [] }),
-  dump: () => ({ items: [] }),
+  dump: () => ({ items: [], seen: [] }),
   top3: () => ({ items: [], date: "" }),
   tracker: () => ({ steps: [{ id: "s1", text: "Deploy the AI product", done: false }, { id: "s2", text: "Contact the agency client list", done: false }], counts: {}, goalClients: 10 }),
   goals: () => clone(DEFAULT_GOALS),
@@ -466,10 +467,12 @@ function applyDoc(key, data) {
   normalize(key); renderFor(key);
   if (key === "top3") rollTop3();
 }
+const fresh = new Set();           // docs confirmed from the server (safe to add to)
 function subscribe() {
   Object.keys(PATH).forEach(key => {
     fb.onSnapshot(fb.doc(db, ...PATH[key]), snap => {
       if (snap.metadata.hasPendingWrites) pending.add(key); else { pending.delete(key); lastSync = new Date(); }
+      if (!snap.metadata.fromCache) fresh.add(key);
       applyDoc(key, snap.exists() ? snap.data() : null); syncUI();
     }, e => showErr(e.message));
   });
@@ -594,6 +597,39 @@ function ingestCalendars(raw) {
   calData = {}; calNames = Object.keys(raw);
   for (const [name, txt] of Object.entries(raw)) { try { calData[name] = ICS.parse(txt); } catch (e) { calData[name] = []; } }
   renderCalendars();
+}
+
+/* ---------- iPhone inbox (Reminders / Siri drop box) ---------- */
+let inboxBusy = false, inboxNoteTimer = null;
+async function importInbox() {
+  if (DEMO || inboxBusy || !online || !auth || !auth.currentUser) return;
+  inboxBusy = true;
+  try {
+    for (let i = 0; i < 40 && !(fresh.has("todos") && fresh.has("dump")); i++) await new Promise(r => setTimeout(r, 250));
+    if (!(fresh.has("todos") && fresh.has("dump"))) return;          // never add on top of stale data
+    const tok = await auth.currentUser.getIdToken();
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 15000);
+    let r; try { r = await fetch(WORKER_URL + "inbox", { headers: { Authorization: "Bearer " + tok }, cache: "no-store", signal: ctl.signal }); } finally { clearTimeout(to); }
+    if (!r.ok) return;
+    const items = ((await r.json()).items || []).filter(x => x && x.id && x.text);
+    if (!items.length) return;
+    const seen = new Set(state.dump.seen || []);
+    const add = items.filter(x => !seen.has(x.id));
+    let nTodo = 0, nDump = 0;
+    if (add.length) {
+      const todos = add.filter(x => x.kind === "todo"), dumps = add.filter(x => x.kind !== "todo");
+      if (todos.length) update("todos", s => todos.forEach(x => { s.items.push({ id: uid(), text: x.text, section: SECTIONS.includes(x.section) ? x.section : SECTIONS[0], due: x.due || "", done: false, created: Date.now() }); nTodo++; }));
+      update("dump", s => { dumps.forEach(x => { s.items.unshift({ id: uid(), text: x.text, t: Date.now() }); nDump++; }); s.seen = (s.seen || []).concat(add.map(x => x.id)).slice(-300); });
+    }
+    await fetch(WORKER_URL + "inbox/clear", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ ids: items.map(x => x.id) }) });
+    if (add.length) {
+      const al = $("#inboxAlert"), n = nTodo + nDump;
+      al.textContent = `📥 ${n} new from your phone` + (nTodo && nDump ? ` (${nTodo} to-do, ${nDump} in Brain dump)` : nTodo ? " → To-do" : " → Brain dump");
+      al.href = nTodo && !nDump ? "#todos" : "#dump"; al.hidden = false;
+      clearTimeout(inboxNoteTimer); inboxNoteTimer = setTimeout(() => { al.hidden = true; }, 30000);
+    }
+  } catch (e) { /* quiet: it will try again in a few minutes */ }
+  finally { inboxBusy = false; }
 }
 let calLoading = false;
 function primeCalendars() {            // show the last saved calendars instantly while fresh ones load
@@ -879,7 +915,7 @@ const ACT = {
   medDel: b => { const m = state.parents.meds.find(x => x.id === b.dataset.id); if (confirm("Remove " + m.med + "?")) update("parents", s => { s.meds = s.meds.filter(x => x.id !== m.id); }); },
   medTodo: b => { const m = state.parents.meds.find(x => x.id === b.dataset.id); update("todos", s => s.items.push({ id: uid(), text: `Call pharmacy: ${m.person ? m.person + " · " : ""}${m.med} refill`, section: "Parents", due: m.due || "", done: false, created: Date.now() })); },
   quoteNew: () => { let i; do { i = Math.floor(Math.random() * QUOTES.length); } while (i === quoteIdx && QUOTES.length > 1); quoteIdx = i; renderQuote(); },
-  refresh: () => { loadCalendars(); loadWeather(); },
+  refresh: () => { loadCalendars(); loadWeather(); importInbox(); },
   signOut: async () => { if (DEMO) return; await fb.signOut(auth); },
   errClose: () => { $("#err").style.display = "none"; }
 };
@@ -916,10 +952,10 @@ function startApp() {
     Object.keys(DEFAULTS).forEach(k => { try { const v = JSON.parse(localStorage.getItem("demo-" + k)); state[k] = v ? Object.assign(DEFAULTS[k](), v) : DEFAULTS[k](); } catch (e) {} normalize(k); });
     Object.keys(DEFAULTS).forEach(renderFor); subscribeHabits(); rollTop3();
   } else subscribe();
-  tick(); syncUI(); primeCalendars(); loadCalendars(); loadWeather();
+  tick(); syncUI(); primeCalendars(); loadCalendars(); loadWeather(); importInbox();
   setInterval(tick, 60000); setInterval(() => { if (!document.hidden) renderCalendars(); }, 60000);
-  setInterval(loadCalendars, 10 * 60000); setInterval(loadWeather, 30 * 60000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); loadCalendars(); } });
+  setInterval(loadCalendars, 10 * 60000); setInterval(importInbox, 3 * 60000); setInterval(loadWeather, 30 * 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); loadCalendars(); importInbox(); } });
 }
 function showGate(msg) { $("#app").hidden = true; $("#gate").hidden = false; if (msg) $("#gateMsg").textContent = msg; }
 async function signInFlow() {
