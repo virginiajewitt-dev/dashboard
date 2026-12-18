@@ -414,7 +414,7 @@ const DEFAULT_GOALS = {
 };
 const DEFAULTS = {
   todos: () => ({ items: [] }),
-  dump: () => ({ items: [], seen: [] }),
+  dump: () => ({ items: [], seen: [], seenKeys: [] }),
   top3: () => ({ items: [], date: "" }),
   tracker: () => ({ steps: [{ id: "s1", text: "Deploy the AI product", done: false }, { id: "s2", text: "Contact the agency client list", done: false }], counts: {}, goalClients: 10 }),
   goals: () => clone(DEFAULT_GOALS),
@@ -613,13 +613,14 @@ async function importInbox() {
     if (!r.ok) return;
     const items = ((await r.json()).items || []).filter(x => x && x.id && x.text);
     if (!items.length) return;
-    const seen = new Set(state.dump.seen || []);
-    const add = items.filter(x => !seen.has(x.id));
+    const seen = new Set(state.dump.seen || []), seenKeys = new Set(state.dump.seenKeys || []);
+    const keyOf = x => (x.text + "|" + (x.due || "")).toLowerCase();
+    const add = items.filter(x => !seen.has(x.id) && !(x.kind === "todo" && seenKeys.has(keyOf(x))));   // a reminder only comes in once
     let nTodo = 0, nDump = 0;
     if (add.length) {
       const todos = add.filter(x => x.kind === "todo"), dumps = add.filter(x => x.kind !== "todo");
       if (todos.length) update("todos", s => todos.forEach(x => { s.items.push({ id: uid(), text: x.text, section: SECTIONS.includes(x.section) ? x.section : SECTIONS[0], due: x.due || "", done: false, created: Date.now() }); nTodo++; }));
-      update("dump", s => { dumps.forEach(x => { s.items.unshift({ id: uid(), text: x.text, t: Date.now() }); nDump++; }); s.seen = (s.seen || []).concat(add.map(x => x.id)).slice(-300); });
+      update("dump", s => { dumps.forEach(x => { s.items.unshift({ id: uid(), text: x.text, t: Date.now() }); nDump++; }); s.seen = (s.seen || []).concat(items.map(x => x.id)).slice(-300); s.seenKeys = (s.seenKeys || []).concat(items.filter(x => x.kind === "todo").map(keyOf)).slice(-500); });
     }
     await fetch(WORKER_URL + "inbox/clear", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ ids: items.map(x => x.id) }) });
     if (add.length) {
