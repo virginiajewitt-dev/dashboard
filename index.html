@@ -98,6 +98,28 @@ section{margin:0 0 26px;scroll-margin-top:60px}
 .day.today h4{color:var(--accent)}
 .wev{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 11%,var(--card));padding:5px 8px;border-radius:7px;margin-bottom:6px;font-size:13px;line-height:1.3}
 .wev b{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.quote{display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--gold);border-radius:16px;padding:16px 18px;margin:4px 0 14px;box-shadow:var(--shadow)}
+.q-text{font:italic clamp(18px,2.4vw,24px)/1.35 Georgia,"Times New Roman",serif;color:var(--ink)}
+.q-meta{grid-column:1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.q-meta b{font-weight:700;letter-spacing:.02em}
+.q-tag{font:700 11px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:var(--soft);color:var(--accent);padding:3px 10px;border-radius:99px}
+.quote button{grid-row:1/3;grid-column:2}
+@media(max-width:560px){.quote{grid-template-columns:1fr}.quote button{grid-row:auto;grid-column:1;justify-self:start}}
+.mhead{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px;font:700 12px Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.mcell{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;text-align:left;min-height:104px;padding:6px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-weight:400;overflow:hidden}
+.mcell.other{opacity:.45}
+.mcell.today{border:2px solid var(--accent)}
+.mcell.sel{background:var(--soft);box-shadow:0 0 0 2px var(--accent) inset}
+.mnum{font-weight:700;font-size:14px}
+.mcell.today .mnum{color:var(--accent)}
+.mchip{display:block;font-size:11.5px;line-height:1.25;padding:2px 5px;border-radius:5px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mmore{font-size:11px;color:var(--muted);font-weight:700}
+.mdots{display:none;gap:3px;flex-wrap:wrap}
+.mdots i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.mdetail{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.mdetail h3{font-size:19px;margin-bottom:10px}
+@media(max-width:700px){.mgrid,.mhead{gap:3px}.mcell{min-height:56px;padding:4px;align-items:center}.mchip,.mmore{display:none}.mdots{display:flex;justify-content:center}.mnum{font-size:13px}}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .chip{min-height:36px;padding:0 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px}
 .chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
@@ -187,8 +209,9 @@ section{margin:0 0 26px;scroll-margin-top:60px}
       <button class="ghost small" id="signOutBtn" data-act="signOut">Sign out</button>
     </div>
   </header>
+  <div class="quote" id="quote"><div class="q-text" id="qText"></div><div class="q-meta"><b id="qAuth"></b><span class="q-tag" id="qTag"></span></div><button class="ghost small" data-act="quoteNew" aria-label="Show another quote">↻ Another</button></div>
   <nav class="jump">
-    <a href="#today">Today</a><a href="#habits">Habits</a><a href="#week">This week</a><a href="#todos">To-do</a>
+    <a href="#today">Today</a><a href="#habits">Habits</a><a href="#week">This week</a><a href="#month">Month</a><a href="#todos">To-do</a>
     <a href="#dump">Brain dump</a><a href="#launch">Launch</a><a href="#goals">Goals</a>
   </nav>
 
@@ -248,6 +271,16 @@ section{margin:0 0 26px;scroll-margin-top:60px}
   <section id="week">
     <div class="sec-head"><h2>This week</h2><span class="muted tiny" id="weekRange"></span></div>
     <div class="wk" id="weekGrid"></div>
+  </section>
+
+  <section id="month">
+    <div class="sec-head"><h2 id="monthTitle">Month</h2>
+      <div class="row"><button class="ghost small" data-act="monthPrev" aria-label="Previous month">‹ Prev</button><button class="ghost small" data-act="monthToday">Today</button><button class="ghost small" data-act="monthNext" aria-label="Next month">Next ›</button></div></div>
+    <div class="card">
+      <div class="mhead"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+      <div class="mgrid" id="monthGrid"></div>
+      <div id="monthDetail" class="mdetail"></div>
+    </div>
   </section>
 
   <section id="todos">
@@ -457,6 +490,69 @@ function applyTheme() {
 mq.addEventListener("change", applyTheme);
 document.documentElement.dataset.theme = (() => { const t = localStorage.getItem("theme") || "sage"; return t === "auto" ? (mq.matches ? "evening" : "sage") : t; })();
 
+/* ---------- daily quote ----------
+   Add your own by adding a line below: { t: "the quote", a: "who said it (or leave empty)", c: "Grounding | Resilience | Motivation | Spiritual" } */
+const QUOTES = [
+  { t: "The impediment to action advances action. What stands in the way becomes the way.", a: "Marcus Aurelius", c: "Motivation" },
+  { t: "Breathe in slowly. You only have to do the next small thing.", a: "", c: "Grounding" },
+  { t: "Courage doesn't always roar. Sometimes courage is the quiet voice at the end of the day saying, 'I will try again tomorrow.'", a: "Mary Anne Radmacher", c: "Resilience" },
+  { t: "You are held by something larger than today's to-do list.", a: "", c: "Spiritual" },
+  { t: "Breathing in, I calm body and mind. Breathing out, I smile.", a: "Thich Nhat Hanh", c: "Spiritual" },
+  { t: "Start before you feel ready. Ten minutes counts.", a: "", c: "Motivation" },
+  { t: "You are carrying a lot, and you are carrying it well.", a: "", c: "Resilience" },
+  { t: "We suffer more often in imagination than in reality.", a: "Seneca", c: "Grounding" },
+  { t: "Peace is available right now, in this breath.", a: "", c: "Spiritual" },
+  { t: "Start where you are. Use what you have. Do what you can.", a: "Arthur Ashe", c: "Motivation" },
+  { t: "Almost everything will work again if you unplug it for a few minutes, including you.", a: "Anne Lamott", c: "Grounding" },
+  { t: "Good enough is a loving standard.", a: "", c: "Resilience" },
+  { t: "A journey of a thousand miles begins with a single step.", a: "Lao Tzu", c: "Motivation" },
+  { t: "Nothing needs to be solved in this exact minute.", a: "", c: "Grounding" },
+  { t: "We're all just walking each other home.", a: "Ram Dass", c: "Spiritual" },
+  { t: "You may encounter many defeats, but you must not be defeated.", a: "Maya Angelou", c: "Resilience" },
+  { t: "Small steps, held gently, still go somewhere.", a: "", c: "Motivation" },
+  { t: "Smile, breathe, and go slowly.", a: "Thich Nhat Hanh", c: "Grounding" },
+  { t: "Trust the timing, and keep doing your part.", a: "", c: "Spiritual" },
+  { t: "You do not rise to the level of your goals. You fall to the level of your systems.", a: "James Clear", c: "Motivation" },
+  { t: "Rest is part of the work, not a reward for finishing it.", a: "", c: "Resilience" },
+  { t: "You are the sky. Everything else is just the weather.", a: "Pema Chödrön", c: "Grounding" },
+  { t: "Better than a thousand hollow words is one word that brings peace.", a: "The Buddha (Dhammapada)", c: "Spiritual" },
+  { t: "Progress over perfect. Send it.", a: "", c: "Motivation" },
+  { t: "Courage starts with showing up and letting ourselves be seen.", a: "Brené Brown", c: "Resilience" },
+  { t: "Soften your shoulders. Unclench your jaw. Begin again.", a: "", c: "Grounding" },
+  { t: "Let what's meant for you arrive without burning yourself out.", a: "", c: "Spiritual" },
+  { t: "You must do the thing you think you cannot do.", a: "Eleanor Roosevelt", c: "Motivation" },
+  { t: "A messy day can still be a good day.", a: "", c: "Resilience" },
+  { t: "You can't stop the waves, but you can learn to surf.", a: "Jon Kabat-Zinn", c: "Grounding" },
+  { t: "Restarting is a strength. You've done it before.", a: "", c: "Motivation" },
+  { t: "The present moment is filled with joy and happiness. If you are attentive, you will see it.", a: "Thich Nhat Hanh", c: "Spiritual" },
+  { t: "Asking for help is a skill, and you're allowed to use it.", a: "", c: "Resilience" },
+  { t: "Put one hand on your chest. You're here, and you're okay.", a: "", c: "Grounding" },
+  { t: "When we are no longer able to change a situation, we are challenged to change ourselves.", a: "Viktor Frankl", c: "Resilience" },
+  { t: "The business gets built one honest conversation at a time.", a: "", c: "Motivation" },
+  { t: "You are allowed to be both a work in progress and deeply worthy.", a: "", c: "Spiritual" },
+  { t: "Let everything happen to you: beauty and terror. Just keep going. No feeling is final.", a: "Rainer Maria Rilke", c: "Resilience" },
+  { t: "Drink some water. Then choose one thing.", a: "", c: "Grounding" },
+  { t: "Drop by drop is the water pot filled.", a: "The Buddha (Dhammapada)", c: "Motivation" },
+  { t: "You don't have to do it all today. Just the next right thing.", a: "", c: "Resilience" },
+  { t: "One email today is a client conversation tomorrow.", a: "", c: "Motivation" },
+  { t: "This moment is enough to stand in.", a: "", c: "Grounding" },
+  { t: "Your kids will remember your warmth long after they forget the dishes.", a: "", c: "Resilience" },
+  { t: "Nothing great was ever achieved without enthusiasm.", a: "Ralph Waldo Emerson", c: "Motivation" }
+];
+let quoteIdx = null, quoteDay = "";
+function dailyQuoteIndex() {
+  const d = new Date(), dayN = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY), N = QUOTES.length;
+  const stride = [7, 11, 13, 17].find(x => N % x !== 0) || 1;
+  return (dayN * stride) % N;
+}
+function renderQuote() {
+  if (quoteIdx === null || quoteDay !== dKey()) { quoteIdx = dailyQuoteIndex(); quoteDay = dKey(); }
+  const q = QUOTES[quoteIdx];
+  $("#qText").textContent = "“" + q.t + "”";
+  $("#qAuth").textContent = q.a ? "— " + q.a : "";
+  $("#qTag").textContent = q.c;
+}
+
 /* ---------- calendars ---------- */
 let calData = {}, calNames = [], calNote = "";
 function demoICS() {
@@ -497,16 +593,32 @@ function occ(a, b) {
   return Object.entries(calData).flatMap(([n, evs]) => ICS.expand(evs, a, b, n))
     .sort((x, y) => (y.allDay - x.allDay) || (x.start - y.start) || x.summary.localeCompare(y.summary));
 }
+function evRow(o, now) {
+  const cls = !o.allDay && o.end < now ? "past" : (!o.allDay && o.start <= now && now < o.end ? "now" : "");
+  const time = o.allDay ? "All day" : fmtTime(o.start) + (o.end > o.start ? " – " + fmtTime(o.end) : "");
+  return `<div class="ev ${cls}" style="--c:${calColor(o.cal)}"><div class="ev-time">${time}</div><div><div class="ev-title">${esc(o.summary)}</div>${o.location ? `<div class="ev-sub">${esc(o.location)}</div>` : ""}</div><span class="ev-cal">${esc(o.cal)}</span></div>`;
+}
+let monthRef = (() => { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d; })(), monthSel = dKey();
+function renderMonth() {
+  const y = monthRef.getFullYear(), m = monthRef.getMonth(), first = new Date(y, m, 1);
+  const n = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7) * 7, gs = addDays(first, -first.getDay());
+  $("#monthTitle").textContent = monthRef.toLocaleDateString([], { month: "long", year: "numeric" });
+  const evs = occ(gs.getTime(), addDays(gs, n).getTime()), tk = dKey(), inDay = (o, d) => o.start < addDays(d, 1).getTime() && Math.max(o.end, o.start + 1) > d.getTime();
+  let html = "";
+  for (let i = 0; i < n; i++) {
+    const d = addDays(gs, i), k = dKey(d), de = evs.filter(o => inDay(o, d));
+    html += `<button class="mcell ${d.getMonth() !== m ? "other" : ""} ${k === tk ? "today" : ""} ${k === monthSel ? "sel" : ""}" data-act="monthPick" data-d="${k}" aria-label="${d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}, ${de.length} event${de.length === 1 ? "" : "s"}"><span class="mnum">${d.getDate()}</span>${de.slice(0, 3).map(o => `<span class="mchip" style="--c:${calColor(o.cal)}">${esc(o.summary)}</span>`).join("")}${de.length > 3 ? `<span class="mmore">+${de.length - 3} more</span>` : ""}<span class="mdots">${de.slice(0, 6).map(o => `<i style="--c:${calColor(o.cal)}"></i>`).join("")}</span></button>`;
+  }
+  $("#monthGrid").innerHTML = html;
+  const sd = new Date(monthSel + "T00:00"), se = occ(sd.getTime(), addDays(sd, 1).getTime());
+  $("#monthDetail").innerHTML = `<h3>${sd.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</h3>` + (se.length ? se.map(o => evRow(o, Date.now())).join("") : `<div class="empty">Nothing scheduled.</div>`);
+}
 function renderCalendars() {
   const names = calNames.length ? calNames : Object.keys(CAL_COLORS);
   $("#legend").innerHTML = names.map(n => `<span class="lg" style="--c:${calColor(n)}"><i></i>${esc(n)}</span>`).join("");
   const d0 = startOfDay(new Date()), now = Date.now();
   const today = occ(d0.getTime(), addDays(d0, 1).getTime());
-  $("#todayList").innerHTML = today.length ? today.map(o => {
-    const cls = !o.allDay && o.end < now ? "past" : (!o.allDay && o.start <= now && now < o.end ? "now" : "");
-    const time = o.allDay ? "All day" : fmtTime(o.start) + (o.end > o.start ? " – " + fmtTime(o.end) : "");
-    return `<div class="ev ${cls}" style="--c:${calColor(o.cal)}"><div class="ev-time">${time}</div><div><div class="ev-title">${esc(o.summary)}</div>${o.location ? `<div class="ev-sub">${esc(o.location)}</div>` : ""}</div><span class="ev-cal">${esc(o.cal)}</span></div>`;
-  }).join("") : `<div class="empty">Nothing on the calendar today. 🌿</div>`;
+  $("#todayList").innerHTML = today.length ? today.map(o => evRow(o, now)).join("") : `<div class="empty">Nothing on the calendar today. 🌿</div>`;
   const wk = occ(d0.getTime(), addDays(d0, 7).getTime());
   let html = "";
   for (let i = 0; i < 7; i++) {
@@ -517,6 +629,7 @@ function renderCalendars() {
   $("#weekGrid").innerHTML = html;
   $("#weekRange").textContent = d0.toLocaleDateString([], { month: "short", day: "numeric" }) + " – " + addDays(d0, 6).toLocaleDateString([], { month: "short", day: "numeric" });
   $("#calNote").textContent = calNote;
+  renderMonth();
 }
 
 /* ---------- weather ---------- */
@@ -696,6 +809,11 @@ const ACT = {
   layout: b => update("settings", s => { s.layout = b.dataset.l; }),
   goalsEdit: openGoalsEdit, goalsSave: saveGoalsEdit, goalsCancel: closeGoalsEdit,
   goalToggle: b => { const [k, a, j] = b.dataset.g.split(":"); update("goals", g => { const o = k === "a" ? g.actions[+j] : g.phases[+a].bullets[+j]; o.done = !o.done; }); },
+  monthPrev: () => { monthRef = new Date(monthRef.getFullYear(), monthRef.getMonth() - 1, 1); renderMonth(); },
+  monthNext: () => { monthRef = new Date(monthRef.getFullYear(), monthRef.getMonth() + 1, 1); renderMonth(); },
+  monthToday: () => { const d = new Date(); monthRef = new Date(d.getFullYear(), d.getMonth(), 1); monthSel = dKey(); renderMonth(); },
+  monthPick: b => { monthSel = b.dataset.d; const d = new Date(monthSel + "T00:00"); if (d.getMonth() !== monthRef.getMonth()) monthRef = new Date(d.getFullYear(), d.getMonth(), 1); renderMonth(); },
+  quoteNew: () => { let i; do { i = Math.floor(Math.random() * QUOTES.length); } while (i === quoteIdx && QUOTES.length > 1); quoteIdx = i; renderQuote(); },
   refresh: () => { loadCalendars(); loadWeather(); },
   signOut: async () => { if (DEMO) return; await fb.signOut(auth); },
   errClose: () => { $("#err").style.display = "none"; }
@@ -722,6 +840,7 @@ function tick() {
   const n = new Date(), h = n.getHours();
   $("#dateLine").textContent = n.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
   $("#greeting").textContent = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + ", " + FIRST_NAME;
+  renderQuote();
   if (dKey() !== habitsDay) { subscribeHabits(); rollTop3(); }
 }
 let started = false;
