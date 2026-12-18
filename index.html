@@ -572,22 +572,37 @@ function ingestCalendars(raw) {
   for (const [name, txt] of Object.entries(raw)) { try { calData[name] = ICS.parse(txt); } catch (e) { calData[name] = []; } }
   renderCalendars();
 }
+let calLoading = false;
+function primeCalendars() {            // show the last saved calendars instantly while fresh ones load
+  try { const c = JSON.parse(localStorage.getItem("cal-cache")); if (c && c.raw) { calNote = "Saved calendars from " + new Date(c.t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " · updating…"; ingestCalendars(c.raw); } } catch (e) {}
+}
 async function loadCalendars() {
-  try {
-    let raw;
-    if (DEMO) raw = demoICS();
-    else {
-      const tok = await auth.currentUser.getIdToken();
-      const r = await fetch(WORKER_URL, { headers: { Authorization: "Bearer " + tok } });
-      if (!r.ok) throw new Error("Calendar helper answered " + r.status);
-      raw = await r.json();
-      try { localStorage.setItem("cal-cache", JSON.stringify({ t: Date.now(), raw })); } catch (e) {}
+  if (calLoading) return; calLoading = true;
+  const waits = [0, 3000, 8000, 20000]; let lastErr = null;
+  for (let n = 0; n < waits.length; n++) {
+    if (waits[n]) await new Promise(r => setTimeout(r, waits[n]));
+    try {
+      let raw;
+      if (DEMO) raw = demoICS();
+      else {
+        const tok = await auth.currentUser.getIdToken();
+        const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
+        let r; try { r = await fetch(WORKER_URL, { headers: { Authorization: "Bearer " + tok }, cache: "no-store", signal: ctl.signal }); } finally { clearTimeout(to); }
+        if (r.status === 401) { lastErr = new Error("your sign-in needs refreshing. Sign out and back in"); break; }
+        if (!r.ok) throw new Error("the calendar helper answered " + r.status);
+        raw = await r.json();
+        try { localStorage.setItem("cal-cache", JSON.stringify({ t: Date.now(), raw })); } catch (e) {}
+      }
+      calNote = "Calendars updated " + fmtTime(Date.now()); ingestCalendars(raw); calLoading = false; return;
+    } catch (e) {
+      lastErr = e;
+      if (!Object.keys(calData).length) $("#todayList").innerHTML = `<div class="empty">Waking up your calendars… (try ${n + 2} of ${waits.length})</div>`;
     }
-    calNote = "Calendars updated " + fmtTime(Date.now()); ingestCalendars(raw);
-  } catch (e) {
-    try { const c = JSON.parse(localStorage.getItem("cal-cache")); if (c) { calNote = "Showing saved calendars from " + new Date(c.t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); ingestCalendars(c.raw); return; } } catch (x) {}
-    $("#todayList").innerHTML = `<div class="empty">Couldn't load calendars (${esc(e.message)}). <button class="small" data-act="refresh">Try again</button></div>`;
   }
+  calLoading = false;
+  const why = lastErr && /load failed|failed to fetch|abort|network/i.test(lastErr.message) ? "the calendar helper didn't answer in time" : (lastErr && lastErr.message) || "unknown problem";
+  if (Object.keys(calData).length) { calNote = "Showing saved calendars (" + why + ")"; $("#calNote").textContent = calNote; return; }
+  $("#todayList").innerHTML = `<div class="empty">Couldn't load calendars: ${esc(why)}. <button class="small" data-act="refresh">Try again</button></div>`;
 }
 function occ(a, b) {
   return Object.entries(calData).flatMap(([n, evs]) => ICS.expand(evs, a, b, n))
@@ -851,7 +866,7 @@ function startApp() {
     Object.keys(DEFAULTS).forEach(k => { try { const v = JSON.parse(localStorage.getItem("demo-" + k)); state[k] = v ? Object.assign(DEFAULTS[k](), v) : DEFAULTS[k](); } catch (e) {} normalize(k); });
     Object.keys(DEFAULTS).forEach(renderFor); subscribeHabits(); rollTop3();
   } else subscribe();
-  tick(); syncUI(); loadCalendars(); loadWeather();
+  tick(); syncUI(); primeCalendars(); loadCalendars(); loadWeather();
   setInterval(tick, 60000); setInterval(() => { if (!document.hidden) renderCalendars(); }, 60000);
   setInterval(loadCalendars, 10 * 60000); setInterval(loadWeather, 30 * 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); loadCalendars(); } });
