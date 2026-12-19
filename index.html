@@ -118,6 +118,7 @@ section{margin:0 0 26px;scroll-margin-top:60px}
 .tabs button.on{background:var(--accent);color:var(--on-accent)}
 .doc-add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .doc-add .wide{grid-column:1/-1}
+.doc-add label{display:block;margin:0 0 3px;font-weight:600}
 .doc{padding:12px 4px;border-bottom:1px solid var(--line)}
 .doc .dn{font-weight:700;overflow-wrap:anywhere}
 .doc .dn small{font-weight:400;color:var(--muted)}
@@ -393,6 +394,8 @@ section{margin:0 0 26px;scroll-margin-top:60px}
           <input id="docSpec" type="text" placeholder="Specialty" maxlength="60">
           <input id="docPhone" type="tel" inputmode="tel" placeholder="Phone" maxlength="30">
           <input id="docAddr" class="wide" type="text" placeholder="Address" maxlength="160">
+          <div><label class="tiny muted" for="docLast">Last seen</label><input id="docLast" type="date"></div>
+          <div><label class="tiny muted" for="docKey">Calendar keyword (optional)</label><input id="docKey" type="text" placeholder="e.g. cardiology" maxlength="40"></div>
           <input id="docNotes" class="wide" type="text" placeholder="Notes (optional)" maxlength="160">
           <button class="primary wide" id="docBtn" data-act="docSave">Add doctor</button>
         </div>
@@ -637,6 +640,7 @@ function ingestCalendars(raw) {
   calData = {}; calNames = Object.keys(raw);
   for (const [name, txt] of Object.entries(raw)) { try { calData[name] = ICS.parse(txt); } catch (e) { calData[name] = []; } }
   renderCalendars();
+  renderParents();
 }
 
 /* ---------- iPhone inbox (Reminders / Siri drop box) ---------- */
@@ -844,6 +848,26 @@ function medRow(m, full) {
   const edit = full ? `<button class="x" data-act="medEdit" data-id="${m.id}" aria-label="Edit">✎</button><button class="x" data-act="medDel" data-id="${m.id}" aria-label="Delete">✕</button>` : "";
   return `<div class="med"><span class="who">${esc(m.person || "—")}</span><div class="mn">${esc(m.med)}<small>${sub}</small></div>${badge}${btns}${edit}</div>`;
 }
+function nextAppt(d) {
+  const evs = calData.Parents || (Object.keys(calData).length ? null : undefined);
+  if (evs === undefined) return null;              // calendars not loaded yet
+  const clean = String(d.name || "").toLowerCase().replace(/\b(dr|doctor|md|do|np|pa)\b\.?/g, "").replace(/\s+/g, " ").trim();
+  const words = clean.split(" ").filter(Boolean), last = words[words.length - 1];
+  const keys = [String(d.name || "").toLowerCase().trim(), clean, last && last.length >= 3 ? last : "", String(d.key || "").toLowerCase().trim()].filter(Boolean);
+  if (!keys.length) return false;
+  const now = Date.now(), a = new Date(); a.setHours(0, 0, 0, 0);
+  const hit = (evs ? ICS.expand(evs, a.getTime(), now + 366 * DAY, "Parents") : [])
+    .filter(o => (o.allDay ? true : o.end >= now) && keys.some(k => (o.summary + " " + (o.location || "")).toLowerCase().includes(k)))
+    .sort((x, y) => x.start - y.start)[0];
+  return hit || false;
+}
+function apptLine(d) {
+  const o = nextAppt(d);
+  if (o === null) return "";
+  if (!o) return `<span class="muted">Next appt: none on calendar</span>`;
+  const day = new Date(o.start).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  return `<b>Next appt: ${esc(day)}${o.allDay ? "" : " · " + esc(fmtTime(o.start))}</b>`;
+}
 function renderParents() {
   const P = state.parents; P.meds = P.meds || []; P.docs = P.docs || [];
   const meds = [...P.meds].sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
@@ -855,13 +879,13 @@ function renderParents() {
   const docs = [...P.docs].sort((a, b) => (a.person || "").localeCompare(b.person || "") || (a.name || "").localeCompare(b.name || ""));
   $("#docList").innerHTML = docs.length ? docs.map(d => {
     const tel = String(d.phone || "").replace(/[^0-9+]/g, "");
-    return `<div class="doc"><div class="dn">${esc(d.name)} <small>${[d.specialty, d.person].filter(Boolean).map(esc).join(" · ")}</small></div><div class="dl">${tel ? `<a class="btn" href="tel:${esc(tel)}">☎ ${esc(d.phone)}</a>` : ""}${d.address ? `<a class="btn" target="_blank" rel="noopener" href="https://maps.apple.com/?q=${encodeURIComponent(d.address)}">📍 ${esc(d.address)}</a>` : ""}<button class="x" data-act="docEdit" data-id="${d.id}" aria-label="Edit">✎</button><button class="x" data-act="docDel" data-id="${d.id}" aria-label="Delete">✕</button></div>${d.notes ? `<div class="nt">${esc(d.notes)}</div>` : ""}</div>`;
+    return `<div class="doc"><div class="dn">${esc(d.name)} <small>${[d.specialty, d.person].filter(Boolean).map(esc).join(" · ")}</small></div><div class="nt">${d.last ? "Last seen " + esc(new Date(d.last + "T00:00").toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })) : "Last seen: not set"}${apptLine(d) ? " · " + apptLine(d) : ""}</div><div class="dl">${tel ? `<a class="btn" href="tel:${esc(tel)}">☎ ${esc(d.phone)}</a>` : ""}${d.address ? `<a class="btn" target="_blank" rel="noopener" href="https://maps.apple.com/?q=${encodeURIComponent(d.address)}">📍 ${esc(d.address)}</a>` : ""}<button class="x" data-act="docEdit" data-id="${d.id}" aria-label="Edit">✎</button><button class="x" data-act="docDel" data-id="${d.id}" aria-label="Delete">✕</button></div>${d.notes ? `<div class="nt">${esc(d.notes)}</div>` : ""}</div>`;
   }).join("") : `<div class="empty">Add a doctor with their phone number and address.</div>`;
   $("#tabMeds").classList.toggle("on", panelTab === "meds"); $("#tabDocs").classList.toggle("on", panelTab === "docs");
   $("#paneMeds").hidden = panelTab !== "meds"; $("#paneDocs").hidden = panelTab !== "docs";
 }
 function clearMedForm() { medEditId = null; ["#medPerson", "#medName", "#medDue", "#medLeft"].forEach(x => $(x).value = ""); $("#medEvery").value = 30; $("#medBtn").textContent = "Add"; }
-function clearDocForm() { docEditId = null; ["#docPerson", "#docName", "#docSpec", "#docPhone", "#docAddr", "#docNotes"].forEach(x => $(x).value = ""); $("#docBtn").textContent = "Add doctor"; }
+function clearDocForm() { docEditId = null; ["#docPerson", "#docName", "#docSpec", "#docPhone", "#docAddr", "#docNotes", "#docLast", "#docKey"].forEach(x => $(x).value = ""); $("#docBtn").textContent = "Add doctor"; }
 
 
 /* ---------- launch tracker ---------- */
@@ -985,11 +1009,11 @@ const ACT = {
   tabDocs: () => { panelTab = "docs"; renderParents(); },
   docSave: () => {
     const name = $("#docName").value.trim(); if (!name) { $("#docName").focus(); return; }
-    const rec = { person: $("#docPerson").value.trim(), name, specialty: $("#docSpec").value.trim(), phone: $("#docPhone").value.trim(), address: $("#docAddr").value.trim(), notes: $("#docNotes").value.trim() };
+    const rec = { person: $("#docPerson").value.trim(), name, specialty: $("#docSpec").value.trim(), phone: $("#docPhone").value.trim(), address: $("#docAddr").value.trim(), notes: $("#docNotes").value.trim(), last: $("#docLast").value, key: $("#docKey").value.trim() };
     update("parents", s => { s.docs = s.docs || []; if (docEditId) Object.assign(s.docs.find(x => x.id === docEditId), rec); else s.docs.push({ id: uid(), ...rec }); });
     clearDocForm();
   },
-  docEdit: b => { const d = state.parents.docs.find(x => x.id === b.dataset.id); docEditId = d.id; $("#docPerson").value = d.person || ""; $("#docName").value = d.name || ""; $("#docSpec").value = d.specialty || ""; $("#docPhone").value = d.phone || ""; $("#docAddr").value = d.address || ""; $("#docNotes").value = d.notes || ""; $("#docBtn").textContent = "Save"; $("#docName").focus(); },
+  docEdit: b => { const d = state.parents.docs.find(x => x.id === b.dataset.id); docEditId = d.id; $("#docPerson").value = d.person || ""; $("#docName").value = d.name || ""; $("#docSpec").value = d.specialty || ""; $("#docPhone").value = d.phone || ""; $("#docAddr").value = d.address || ""; $("#docNotes").value = d.notes || ""; $("#docLast").value = d.last || ""; $("#docKey").value = d.key || ""; $("#docBtn").textContent = "Save"; $("#docName").focus(); },
   docDel: b => { const d = state.parents.docs.find(x => x.id === b.dataset.id); if (confirm("Remove " + d.name + "?")) update("parents", s => { s.docs = s.docs.filter(x => x.id !== d.id); }); },
   quoteNew: () => { let i; do { i = Math.floor(Math.random() * QUOTES.length); } while (i === quoteIdx && QUOTES.length > 1); quoteIdx = i; renderQuote(); },
   refresh: () => { loadCalendars(); loadWeather(); importInbox(); },
