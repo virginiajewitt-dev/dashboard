@@ -234,6 +234,15 @@ section{margin:0 0 26px;scroll-margin-top:60px}
 details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
 .cu{font-size:14px;padding:5px 0;border-bottom:1px solid var(--line)}
 .cu b{display:inline-block;min-width:92px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+#parents{margin-bottom:16px}
+#parents .sec-head{margin-bottom:6px}
+#parents .sec-head h2{font-size:20px}
+#parents .card{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 14px;border-radius:14px}
+#parents #medList{flex:1;min-width:220px}
+#parents .empty{padding:2px 0;font-size:14px}
+#parents .med{padding:5px 0}
+#parents .card .row{margin:0!important}
+#parents .card .row button{min-height:36px}
 </style>
 </head>
 <body>
@@ -329,7 +338,7 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
     <div class="sec-head"><h2>Parents</h2><span class="muted tiny" id="parentsSum"></span></div>
     <div class="card">
       <div id="medList"></div>
-      <div class="row" style="margin-top:10px"><button class="primary" data-act="parentsOpen">Meds &amp; contacts</button></div>
+      <div class="row"><button class="primary" data-act="parentsOpen">Meds &amp; contacts</button></div>
     </div>
   </section>
 
@@ -355,13 +364,6 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
         <div class="add4"><input id="billName" type="text" placeholder="Bill" maxlength="60"><input id="billDue" type="date" aria-label="Next due date"><select id="billRep" aria-label="Repeats"><option value="monthly">Monthly</option><option value="biweekly">Every 2 weeks</option><option value="weekly">Weekly</option><option value="once">One time</option></select><input id="billAmt" type="number" inputmode="decimal" placeholder="Amount" min="0"><button class="primary" data-act="billAdd">Add</button></div>
         <div id="billList"></div>
       </div>
-      <div class="card">
-        <span class="eyebrow">Quick-call numbers</span>
-        <details class="sm"><summary id="qcCount">Open the list</summary>
-          <div class="add3"><input id="qcName" type="text" placeholder="Who (school, pharmacy, vet…)" maxlength="60"><input id="qcPhone" type="tel" inputmode="tel" placeholder="Phone" maxlength="30"><button class="primary" data-act="qcAdd">Add</button></div>
-          <div id="qcList"></div>
-        </details>
-      </div>
     </div>
   </section>
 
@@ -379,6 +381,7 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
       <div class="card">
         <span class="eyebrow">Macros</span>
         <div class="macro-tot" id="macroTot"></div>
+        <div class="tiny muted" id="macroSync"></div>
         <div class="chips" id="presetRow" style="margin:6px 0"></div>
         <div class="macro-in">
           <div><label>Protein g</label><input id="mP" type="number" inputmode="decimal"></div>
@@ -559,10 +562,10 @@ const DEFAULTS = {
   tracker: () => ({ steps: [{ id: "s1", text: "Deploy the AI product", done: false }, { id: "s2", text: "Contact the agency client list", done: false }], counts: {}, goalClients: 10 }),
   goals: () => clone(DEFAULT_GOALS),
   parents: () => ({ meds: [], docs: [] }),
-  home: () => ({ dinner: { date: "", text: "" }, grocery: [], countdowns: [], bills: [], quick: [], follow: [], presets: [], workoutDays: [], energy: {}, wins: { date: "", items: [] }, doneLog: {}, dayClosed: "", resetSeen: "" }),
+  home: () => ({ dinner: { date: "", text: "" }, grocery: [], countdowns: [], bills: [], follow: [], presets: [], workoutDays: [], energy: {}, wins: { date: "", items: [] }, doneLog: {}, dayClosed: "", resetSeen: "" }),
   settings: () => ({ theme: "sage", layout: "timeline", waterGoal: 100, macroGoals: { p: "", c: "", f: "", cal: "" } })
 };
-const DEF_HABITS = () => ({ water: [], macros: [], workout: { done: false, note: "" } });
+const DEF_HABITS = () => ({ water: [], macros: [], workout: { done: false, note: "" }, health: null });
 const PATH = { todos: ["dashboard", "todos"], dump: ["dashboard", "dump"], top3: ["dashboard", "top3"], tracker: ["dashboard", "tracker"], goals: ["dashboard", "goals"], parents: ["dashboard", "parents"], home: ["dashboard", "home"], settings: ["dashboard", "settings"] };
 const state = { habits: DEF_HABITS() };
 Object.keys(DEFAULTS).forEach(k => state[k] = DEFAULTS[k]());
@@ -619,13 +622,14 @@ function subscribe() {
   });
   subscribeHabits();
 }
-let habitsUnsub = null, habitsDay = "";
+let habitsUnsub = null, habitsDay = "", habitsFresh = false;
 function subscribeHabits() {
-  const k = dKey(); if (k === habitsDay) return; habitsDay = k;
+  const k = dKey(); if (k === habitsDay) return; habitsDay = k; habitsFresh = DEMO;
   if (DEMO) { try { state.habits = Object.assign(DEF_HABITS(), JSON.parse(localStorage.getItem("demo-habits-" + k))); } catch (e) { state.habits = DEF_HABITS(); } renderHabits(); return; }
   if (habitsUnsub) habitsUnsub();
   habitsUnsub = fb.onSnapshot(fb.doc(db, "habits", k), snap => {
     if (snap.metadata.hasPendingWrites) pending.add("habits"); else { pending.delete("habits"); lastSync = new Date(); }
+    if (!snap.metadata.fromCache) habitsFresh = true;
     state.habits = Object.assign(DEF_HABITS(), snap.exists() ? snap.data() : {}); renderHabits(); syncUI();
   }, e => showErr(e.message));
 }
@@ -880,6 +884,8 @@ function renderHabits() {
   $("#waterSub").textContent = `${Math.round(tot / goal * 100)}% of ${goal} oz · ${h.water.length} drink${h.water.length === 1 ? "" : "s"} logged`;
   if (document.activeElement !== $("#waterGoal")) $("#waterGoal").value = goal;
   const T = { p: 0, c: 0, f: 0, cal: 0 }; h.macros.forEach(m => { T.p += num(m.p); T.c += num(m.c); T.f += num(m.f); T.cal += num(m.cal); });
+  if (h.health) { T.p += num(h.health.p); T.c += num(h.health.c); T.f += num(h.health.f); T.cal += num(h.health.cal); }
+  $("#macroSync").textContent = h.health ? "Includes MyFitnessPal via Apple Health · updated " + fmtTime(h.health.at) + ". Use manual entries only for food not in MyFitnessPal." : "";
   const g = s.macroGoals || {};
   $("#macroTot").innerHTML = [["Protein", "p", "g"], ["Carbs", "c", "g"], ["Fat", "f", "g"], ["Calories", "cal", ""]].map(([n, k, u]) => `<div class="mt"><b>${Math.round(T[k])}${u}</b><small>${n}${g[k] ? " / " + g[k] : ""}</small></div>`).join("");
   $("#macroList").innerHTML = h.macros.map(m => `<div class="entry"><span>${esc(m.label || "Meal")} · P${num(m.p)} C${num(m.c)} F${num(m.f)} · ${Math.round(num(m.cal))} cal</span><button class="x" data-act="macroDel" data-id="${m.id}" aria-label="Remove">✕</button></div>`).join("");
@@ -966,7 +972,7 @@ function renderParents() {
   const P = state.parents; P.meds = P.meds || []; P.docs = P.docs || [];
   const meds = [...P.meds].sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
   const act = meds.filter(needsAction);
-  $("#medList").innerHTML = act.length ? act.map(m => medRow(m, false)).join("") : `<div class="empty">${meds.length ? "Nothing needs action right now." : "Open Meds & contacts to add the first medication."}</div>`;
+  $("#medList").innerHTML = act.length ? act.map(m => medRow(m, false)).join("") : `<div class="empty">${meds.length ? "Nothing needs action." : "Open Meds & contacts to add the first medication."}</div>`;
   $("#parentsSum").textContent = act.length ? `${act.length} need action` : (meds.length ? "All set for now" : "");
   const al = $("#parentsAlert"); al.hidden = !act.length; al.textContent = act.length ? `💊 ${act.length} parent item${act.length === 1 ? "" : "s"} need action` : "";
   $("#medAll").innerHTML = meds.length ? meds.map(m => medRow(m, true)).join("") : `<div class="empty">Add the first medication and its next refill date.</div>`;
@@ -1133,8 +1139,6 @@ const ACT = {
   billAdd: () => { const n = $("#billName").value.trim(), d = $("#billDue").value; if (!n || !d) { (n ? $("#billDue") : $("#billName")).focus(); return; } const a = $("#billAmt").value.trim(); homeUpd(h => h.bills.push({ id: uid(), name: n, due: d, rep: $("#billRep").value, amt: a === "" ? "" : Math.max(0, num(a)) })); ["#billName", "#billDue", "#billAmt"].forEach(s => $(s).value = ""); },
   billPaid: b => { const x = state.home.bills.find(y => y.id === b.dataset.id); if (!x) return; const name = x.name; homeUpd(h => { const y = h.bills.find(z => z.id === x.id); if (y.rep === "once") { h.bills = h.bills.filter(z => z.id !== y.id); return; } const step = k => y.rep === "weekly" ? dKey(addDays(new Date(k + "T00:00"), 7)) : y.rep === "biweekly" ? dKey(addDays(new Date(k + "T00:00"), 14)) : addMonthsKey(k, 1); let k = step(y.due); while (k < dKey()) k = step(k); y.due = k; }); winAdd("Paid: " + name, true); },
   billDel: b => { const x = state.home.bills.find(y => y.id === b.dataset.id); if (x && confirm("Remove " + x.name + "?")) homeUpd(h => { h.bills = h.bills.filter(y => y.id !== x.id); }); },
-  qcAdd: () => { const n = $("#qcName").value.trim(); if (!n) { $("#qcName").focus(); return; } homeUpd(h => h.quick.push({ id: uid(), name: n, phone: $("#qcPhone").value.trim() })); $("#qcName").value = ""; $("#qcPhone").value = ""; },
-  qcDel: b => homeUpd(h => { h.quick = h.quick.filter(y => y.id !== b.dataset.id); }),
   fuAdd: () => { const w = $("#fuWho").value.trim(); if (!w) { $("#fuWho").focus(); return; } homeUpd(h => h.follow.push({ id: uid(), who: w, step: $("#fuStep").value.trim(), date: $("#fuDate").value })); ["#fuWho", "#fuStep", "#fuDate"].forEach(s => $(s).value = ""); },
   fuDone: b => { const f = state.home.follow.find(y => y.id === b.dataset.id); if (!f) return; const label = "Followed up: " + f.who; homeUpd(h => { h.follow = h.follow.filter(y => y.id !== f.id); }); winAdd(label, true); celebrate(true); },
   fuPush: b => homeUpd(h => { const f = h.follow.find(y => y.id === b.dataset.id); f.date = dKey(addDays(new Date((f.date && f.date > dKey() ? f.date : dKey()) + "T00:00"), 7)); }),
@@ -1147,7 +1151,7 @@ const ACT = {
   presetUse: b => { const x = state.home.presets.find(y => y.id === b.dataset.id); if (!x) return; state.habits.macros.push({ id: uid(), label: x.label, p: x.p, c: x.c, f: x.f, cal: x.cal }); persistHabits(); renderHabits(); },
   presetDel: b => homeUpd(h => { h.presets = h.presets.filter(y => y.id !== b.dataset.id); }),
   quoteNew: () => { let i; do { i = Math.floor(Math.random() * QUOTES.length); } while (i === quoteIdx && QUOTES.length > 1); quoteIdx = i; renderQuote(); },
-  refresh: () => { loadCalendars(); loadWeather(); importInbox(); },
+  refresh: () => { loadCalendars(); loadWeather(); importInbox(); importHealth(); },
   signOut: async () => { if (DEMO) return; await fb.signOut(auth); },
   errClose: () => { $("#err").style.display = "none"; }
 };
@@ -1163,7 +1167,7 @@ document.addEventListener("change", e => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { if (!$("#sheet").hidden) closeSheet(); else if (!$("#parentsPanel").hidden) ACT.parentsClose(); }
   if (e.key === "Enter" && !e.shiftKey) {
-    const map = { todoText: "todoAdd", top3Text: "top3Add", stepText: "stepAdd", mLabel: "macroAdd", medName: "medSave", docName: "docSave", dinnerText: "dinnerSave", groText: "groAdd", cdLabel: "cdAdd", billName: "billAdd", qcName: "qcAdd", fuWho: "fuAdd", fuStep: "fuAdd" };
+    const map = { todoText: "todoAdd", top3Text: "top3Add", stepText: "stepAdd", mLabel: "macroAdd", medName: "medSave", docName: "docSave", dinnerText: "dinnerSave", groText: "groAdd", cdLabel: "cdAdd", billName: "billAdd", fuWho: "fuAdd", fuStep: "fuAdd" };
     if (map[e.target.id]) { e.preventDefault(); ACT[map[e.target.id]](); }
   }
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target.id === "dumpText") ACT.dumpAdd();
@@ -1195,6 +1199,7 @@ function habitWins() {
   if (tot >= goal) out.push("Hit your water goal 💧"); else if (tot > 0) out.push(`Logged ${r1(tot)} oz of water`);
   if (h.workout.done) out.push("Worked out 💪");
   if (h.macros.length) out.push(`Logged ${h.macros.length} meal${h.macros.length === 1 ? "" : "s"}`);
+  if (h.health && h.health.cal > 0) out.push("Meals synced from MyFitnessPal");
   if ((state.home.energy || {})[dKey()]) out.push("Checked in on your energy");
   return out;
 }
@@ -1249,11 +1254,6 @@ function renderBills() {
   const soon = list.filter(b => billDays(b) <= 7).length, al = $("#billsAlert");
   al.hidden = !soon; al.textContent = soon ? `💳 ${soon} bill${soon === 1 ? "" : "s"} due within a week` : "";
 }
-function renderQc() {
-  const q = state.home.quick;
-  $("#qcCount").textContent = q.length ? `Open the list (${q.length})` : "Open the list";
-  $("#qcList").innerHTML = q.length ? q.map(x => { const tel = String(x.phone || "").replace(/[^0-9+]/g, ""); return `<div class="doc"><div class="dn">${esc(x.name)}</div><div class="dl">${tel ? `<a class="btn" href="tel:${esc(tel)}">☎ ${esc(x.phone)}</a>` : ""}<button class="x" data-act="qcDel" data-id="${x.id}" aria-label="Delete">✕</button></div></div>`; }).join("") : `<div class="empty">Add the school, pharmacy, vet, anyone you call often.</div>`;
-}
 function renderFollow() {
   const list = [...state.home.follow].sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999")), t = dKey();
   $("#fuList").innerHTML = list.length ? list.map(f => { const d = dueInfo(f.date); return `<div class="med"><span class="who">${esc(f.who)}</span><div class="mn">${esc(f.step || "Follow up")}</div>${d ? `<span class="due ${d.cls}" style="margin:0">${esc(d.lbl)}</span>` : ""}<button class="small primary" data-act="fuDone" data-id="${f.id}">Done ✓</button><button class="small" data-act="fuPush" data-id="${f.id}">+1 wk</button><button class="x" data-act="fuDel" data-id="${f.id}" aria-label="Delete">✕</button></div>`; }).join("") : `<div class="empty">Add who you need to follow up with and the next step.</div>`;
@@ -1276,10 +1276,34 @@ function renderAttention() {
   el.innerHTML = `<h3>Needs attention · ${n}</h3>${rows.join("")}${more ? `<div class="tiny muted" style="margin-top:6px">+${more} more in the list below</div>` : ""}`;
 }
 function renderHome() {
-  state.home.grocery = state.home.grocery || []; ["countdowns", "bills", "quick", "follow", "presets", "workoutDays"].forEach(k => state.home[k] = state.home[k] || []);
+  state.home.grocery = state.home.grocery || []; ["countdowns", "bills", "follow", "presets", "workoutDays"].forEach(k => state.home[k] = state.home[k] || []);
   state.home.energy = state.home.energy || {}; state.home.doneLog = state.home.doneLog || {};
-  renderEnergy(); renderDinner(); renderGro(); renderCd(); renderBills(); renderQc(); renderFollow(); renderPresets(); renderAttention(); renderHabits();
+  renderEnergy(); renderDinner(); renderGro(); renderCd(); renderBills(); renderFollow(); renderPresets(); renderAttention(); renderHabits();
   const sa = $("#sundayAlert"); sa.hidden = !(new Date().getDay() === 0 && state.home.resetSeen !== dKey());
+}
+
+/* ---------- Apple Health (MyFitnessPal + Apple Watch) via your iPhone Shortcut ---------- */
+let healthBusy = false;
+async function importHealth() {
+  if (DEMO || healthBusy || !online || !auth || !auth.currentUser) return;
+  healthBusy = true;
+  try {
+    for (let i = 0; i < 40 && !habitsFresh; i++) await new Promise(r => setTimeout(r, 250));
+    if (!habitsFresh) return;                                   // never write on top of stale data
+    const day = dKey(), tok = await auth.currentUser.getIdToken();
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 15000);
+    let r; try { r = await fetch(WORKER_URL + "health?date=" + day, { headers: { Authorization: "Bearer " + tok }, cache: "no-store", signal: ctl.signal }); } finally { clearTimeout(to); }
+    if (!r.ok) return;
+    const d = (await r.json()).data; if (!d || d.date !== day || day !== habitsDay) return;
+    const h = state.habits, old = h.health || {};
+    if (d.at <= (old.at || 0)) return;                          // nothing newer
+    h.health = { cal: d.kcal, p: d.protein, c: d.carbs, f: d.fat, at: d.at };
+    let newWorkout = false;
+    if (d.workouts > 0 && !h.workout.done) { h.workout.done = true; newWorkout = true; if (!h.workout.note) h.workout.note = "Apple Watch: " + (d.type || "workout") + (d.minutes ? " · " + d.minutes + " min" : ""); }
+    persistHabits(); renderHabits();
+    if (newWorkout) homeUpd(x => { x.workoutDays = x.workoutDays || []; if (!x.workoutDays.includes(day)) x.workoutDays.push(day); x.workoutDays = x.workoutDays.slice(-120); });
+  } catch (e) { /* quiet: it will try again in a few minutes */ }
+  finally { healthBusy = false; }
 }
 
 /* ---------- sheet (summary, reset, focus) ---------- */
@@ -1344,10 +1368,10 @@ function startApp() {
     Object.keys(DEFAULTS).forEach(k => { try { const v = JSON.parse(localStorage.getItem("demo-" + k)); state[k] = v ? Object.assign(DEFAULTS[k](), v) : DEFAULTS[k](); } catch (e) {} normalize(k); });
     Object.keys(DEFAULTS).forEach(renderFor); subscribeHabits(); rollTop3();
   } else subscribe();
-  tick(); syncUI(); primeCalendars(); loadCalendars(); loadWeather(); importInbox();
+  tick(); syncUI(); primeCalendars(); loadCalendars(); loadWeather(); importInbox(); importHealth();
   setInterval(tick, 60000); setInterval(() => { if (!document.hidden) renderCalendars(); }, 60000);
-  setInterval(loadCalendars, 10 * 60000); setInterval(importInbox, 3 * 60000); setInterval(loadWeather, 30 * 60000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); loadCalendars(); importInbox(); } });
+  setInterval(loadCalendars, 10 * 60000); setInterval(importInbox, 3 * 60000); setInterval(importHealth, 5 * 60000); setInterval(loadWeather, 30 * 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); loadCalendars(); importInbox(); importHealth(); } });
 }
 function showGate(msg) { $("#app").hidden = true; $("#gate").hidden = false; if (msg) $("#gateMsg").textContent = msg; }
 async function signInFlow() {
