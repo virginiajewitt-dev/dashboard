@@ -205,6 +205,35 @@ section{margin:0 0 26px;scroll-margin-top:60px}
 .err button{background:#ffffff33;color:#fff;margin-left:8px;min-height:30px}
 .foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
 [hidden]{display:none!important}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:90}
+.win{padding:7px 2px;border-bottom:1px solid var(--line);font-size:15px;overflow-wrap:anywhere}
+#energyBtns button{min-height:48px;font-size:16px}
+#energyBtns button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.edots{display:flex;gap:10px;margin:6px 0 8px}
+.edot{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);font-weight:700}
+.edot i{display:block;width:22px;height:22px;border-radius:50%}
+.attn{border:2px solid var(--gold);border-radius:14px;padding:10px 12px;margin:0 0 12px;background:color-mix(in srgb,var(--gold) 9%,var(--card))}
+.attn h3{font-size:16px;margin:0 0 6px}
+.dinner{display:flex;align-items:center;gap:8px;font:500 22px Georgia,serif;margin:8px 0}
+.gro{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.gro span{flex:1;overflow-wrap:anywhere}
+.gro.done span{text-decoration:line-through;opacity:.5}
+.cd{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.cd.past{opacity:.5}
+.cdn{font:500 22px Georgia,serif;min-width:96px;color:var(--accent2)}
+.cdl{flex:1;font-weight:600;overflow-wrap:anywhere}
+.cdl small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.add3{display:grid;grid-template-columns:1.4fr 1fr auto;gap:8px;margin:8px 0}
+.add4{display:grid;grid-template-columns:1.4fr 150px 120px 100px auto;gap:8px;margin:8px 0}
+.fu-add{display:grid;grid-template-columns:1fr 1.6fr 160px auto;gap:8px;margin-bottom:10px}
+@media(max-width:900px){.add4,.fu-add{grid-template-columns:1fr 1fr}.add4 input:first-child,.fu-add input:nth-child(2),.add4 button,.fu-add button{grid-column:1/-1}.add3{grid-template-columns:1fr 1fr}.add3 input:first-child,.add3 button{grid-column:1/-1}}
+.focus{text-align:center;padding:28px 18px}
+.focus-task{font:500 clamp(22px,4vw,32px)/1.25 Georgia,serif;margin:10px 0 14px;overflow-wrap:anywhere}
+.focus-timer{font:500 64px Georgia,serif;margin:6px 0;color:var(--accent)}
+.focus-big{font-size:56px}
+details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
+.cu{font-size:14px;padding:5px 0;border-bottom:1px solid var(--line)}
+.cu b{display:inline-block;min-width:92px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 </style>
 </head>
 <body>
@@ -236,9 +265,11 @@ section{margin:0 0 26px;scroll-margin-top:60px}
   <div class="quote" id="quote"><div class="q-text" id="qText"></div><div class="q-meta"><b id="qAuth"></b><span class="q-tag" id="qTag"></span></div><button class="ghost small" data-act="quoteNew" aria-label="Show another quote">↻ Another</button></div>
   <a class="pill-alert" id="parentsAlert" href="#parents" hidden></a>
   <a class="pill-alert" id="inboxAlert" href="#todos" hidden></a>
+  <a class="pill-alert" id="billsAlert" href="#home" hidden></a>
+  <button class="pill-alert" id="sundayAlert" data-act="openReset" hidden style="border:0;cursor:pointer;min-height:0">🗓 Sunday reset is ready</button>
   <nav class="jump">
-    <a href="#today">Today</a><a href="#todos">To-do</a><a href="#parents">Parents</a><a href="#habits">Habits</a><a href="#week">This week</a><a href="#month">Month</a>
-    <a href="#dump">Brain dump</a><a href="#launch">Launch</a><a href="#goals">Goals</a>
+    <a href="#today">Today</a><a href="#day">Wins</a><a href="#todos">To-do</a><a href="#parents">Parents</a><a href="#home">Home</a><a href="#habits">Habits</a><a href="#month">Month</a>
+    <a href="#dump">Brain dump</a><a href="#launch">Launch</a><a href="#followups">Follow-ups</a><a href="#goals">Goals</a>
   </nav>
 
   <section id="today">
@@ -247,6 +278,8 @@ section{margin:0 0 26px;scroll-margin-top:60px}
         <span class="eyebrow">Today's schedule</span>
         <div class="legend" id="legend"></div>
         <div id="todayList"><div class="empty">Loading calendars…</div></div>
+        <span class="eyebrow" style="margin-top:14px">Coming up · next 3 days</span>
+        <div id="comingUp"></div>
       </div>
       <div class="stack">
         <div class="card top3">
@@ -255,6 +288,23 @@ section{margin:0 0 26px;scroll-margin-top:60px}
           <div class="row" style="margin-top:8px"><input id="top3Text" type="text" placeholder="Add one of your top 3…" maxlength="120"><button class="primary" data-act="top3Add">Add</button></div>
         </div>
         <div class="card"><span class="eyebrow">Weather · Shreveport</span><div id="weather"><div class="empty">Loading…</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="day">
+    <div class="grid two">
+      <div class="card">
+        <span class="eyebrow">Wins today</span>
+        <div class="big" id="winsBig">0</div>
+        <div id="winsList"></div>
+        <div class="btns"><button class="primary" id="dayBtn" data-act="dayDone">Done for the day ✓</button><button class="ghost" data-act="openReset">Weekly reset</button></div>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Energy check-in</span>
+        <div class="btns" id="energyBtns"><button data-act="energy" data-v="low" aria-pressed="false">🪫 Low</button><button data-act="energy" data-v="ok" aria-pressed="false">🙂 Okay</button><button data-act="energy" data-v="high" aria-pressed="false">⚡ High</button></div>
+        <div class="edots" id="energyTrend"></div>
+        <div class="tiny muted" id="energyNote"></div>
       </div>
     </div>
   </section>
@@ -268,6 +318,8 @@ section{margin:0 0 26px;scroll-margin-top:60px}
         <input id="todoDue" type="date" aria-label="Due date (optional)">
         <button class="primary" data-act="todoAdd">Add</button>
       </div>
+      <div class="row" style="margin:10px 0"><button class="primary" data-act="startHere">▶ Start here (pick one for me)</button></div>
+      <div id="attn" class="attn" hidden></div>
       <div class="chips" id="todoFilters"></div>
       <div id="todoList"></div>
     </div>
@@ -278,6 +330,38 @@ section{margin:0 0 26px;scroll-margin-top:60px}
     <div class="card">
       <div id="medList"></div>
       <div class="row" style="margin-top:10px"><button class="primary" data-act="parentsOpen">Meds &amp; contacts</button></div>
+    </div>
+  </section>
+
+  <section id="home">
+    <div class="sec-head"><h2>Home &amp; life</h2></div>
+    <div class="grid two">
+      <div class="card">
+        <span class="eyebrow">Dinner tonight</span>
+        <div id="dinnerShow"></div>
+        <div class="row"><input id="dinnerText" type="text" placeholder="What's for dinner?" maxlength="80"><button class="primary" data-act="dinnerSave">Set</button></div>
+        <span class="eyebrow" style="margin-top:16px">Groceries <span class="muted tiny" id="groSub" style="text-transform:none;letter-spacing:0"></span></span>
+        <div class="row"><input id="groText" type="text" placeholder="Add an item…" maxlength="80"><button class="primary" data-act="groAdd">Add</button></div>
+        <div id="groList"></div>
+        <button class="ghost small" id="groClear" data-act="groClear" hidden style="margin-top:8px">Clear checked</button>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Countdowns</span>
+        <div class="add3"><input id="cdLabel" type="text" placeholder="What are you counting down to?" maxlength="60"><input id="cdDate" type="date" aria-label="Date"><button class="primary" data-act="cdAdd">Add</button></div>
+        <div id="cdList"></div>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Bills due</span>
+        <div class="add4"><input id="billName" type="text" placeholder="Bill" maxlength="60"><input id="billDue" type="date" aria-label="Next due date"><select id="billRep" aria-label="Repeats"><option value="monthly">Monthly</option><option value="biweekly">Every 2 weeks</option><option value="weekly">Weekly</option><option value="once">One time</option></select><input id="billAmt" type="number" inputmode="decimal" placeholder="Amount" min="0"><button class="primary" data-act="billAdd">Add</button></div>
+        <div id="billList"></div>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Quick-call numbers</span>
+        <details class="sm"><summary id="qcCount">Open the list</summary>
+          <div class="add3"><input id="qcName" type="text" placeholder="Who (school, pharmacy, vet…)" maxlength="60"><input id="qcPhone" type="tel" inputmode="tel" placeholder="Phone" maxlength="30"><button class="primary" data-act="qcAdd">Add</button></div>
+          <div id="qcList"></div>
+        </details>
+      </div>
     </div>
   </section>
 
@@ -295,6 +379,7 @@ section{margin:0 0 26px;scroll-margin-top:60px}
       <div class="card">
         <span class="eyebrow">Macros</span>
         <div class="macro-tot" id="macroTot"></div>
+        <div class="chips" id="presetRow" style="margin:6px 0"></div>
         <div class="macro-in">
           <div><label>Protein g</label><input id="mP" type="number" inputmode="decimal"></div>
           <div><label>Carbs g</label><input id="mC" type="number" inputmode="decimal"></div>
@@ -303,6 +388,7 @@ section{margin:0 0 26px;scroll-margin-top:60px}
         </div>
         <div class="row"><input id="mLabel" type="text" placeholder="Meal (optional)"><button class="primary" data-act="macroAdd">Add</button></div>
         <div id="macroList" style="margin-top:6px"></div>
+        <details style="margin-top:8px"><summary class="tiny muted" style="cursor:pointer">Meal presets (one-tap meals)</summary><div style="margin-top:8px"><button class="small" data-act="presetSave">Save the numbers above as a preset</button><div class="tiny muted" id="presetHint" style="margin:6px 0"></div><div id="presetManage"></div></div></details>
         <details style="margin-top:8px"><summary class="tiny muted" style="cursor:pointer">Set daily targets</summary>
           <div class="macro-in"><div><label>Protein</label><input data-mg="p" type="number" inputmode="decimal"></div><div><label>Carbs</label><input data-mg="c" type="number" inputmode="decimal"></div><div><label>Fat</label><input data-mg="f" type="number" inputmode="decimal"></div><div><label>Calories</label><input data-mg="cal" type="number" inputmode="decimal"></div></div>
         </details>
@@ -310,15 +396,11 @@ section{margin:0 0 26px;scroll-margin-top:60px}
       <div class="card">
         <span class="eyebrow">Workout</span>
         <div class="big" id="workBig">Not yet</div>
+        <div class="tiny muted" id="workStreak"></div>
         <div class="btns"><button id="workBtn" class="primary" data-act="workout">Mark workout done</button></div>
         <input id="workNote" type="text" placeholder="What did you do? (optional)" maxlength="140">
       </div>
     </div>
-  </section>
-
-  <section id="week">
-    <div class="sec-head"><h2>This week</h2><span class="muted tiny" id="weekRange"></span></div>
-    <div class="wk" id="weekGrid"></div>
   </section>
 
   <section id="month">
@@ -353,6 +435,14 @@ section{margin:0 0 26px;scroll-margin-top:60px}
     </div>
   </section>
 
+  <section id="followups">
+    <div class="sec-head"><h2>Business follow-ups</h2><span class="muted tiny" id="fuSum"></span></div>
+    <div class="card">
+      <div class="fu-add"><input id="fuWho" type="text" placeholder="Who (agency or person)" maxlength="60"><input id="fuStep" type="text" placeholder="Next step (e.g. send the one-pager)" maxlength="120"><input id="fuDate" type="date" aria-label="Follow up on"><button class="primary" data-act="fuAdd">Add</button></div>
+      <div id="fuList"></div>
+    </div>
+  </section>
+
   <section id="goals">
     <div class="sec-head">
       <h2>Goals · the life I'm building</h2>
@@ -371,6 +461,13 @@ section{margin:0 0 26px;scroll-margin-top:60px}
 </div>
 </div>
 <div class="err" id="err"><span id="errMsg"></span><button data-act="errClose">OK</button></div>
+
+  <div class="panel" id="sheet" hidden role="dialog" aria-label="Details">
+    <div class="panel-in">
+      <div class="panel-top"><h2 id="sheetTitle"></h2><button class="primary" data-act="sheetClose">Close ✕</button></div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
 
   <div class="panel" id="parentsPanel" hidden role="dialog" aria-label="Parents meds and contacts">
     <div class="panel-in">
@@ -462,10 +559,11 @@ const DEFAULTS = {
   tracker: () => ({ steps: [{ id: "s1", text: "Deploy the AI product", done: false }, { id: "s2", text: "Contact the agency client list", done: false }], counts: {}, goalClients: 10 }),
   goals: () => clone(DEFAULT_GOALS),
   parents: () => ({ meds: [], docs: [] }),
+  home: () => ({ dinner: { date: "", text: "" }, grocery: [], countdowns: [], bills: [], quick: [], follow: [], presets: [], workoutDays: [], energy: {}, wins: { date: "", items: [] }, doneLog: {}, dayClosed: "", resetSeen: "" }),
   settings: () => ({ theme: "sage", layout: "timeline", waterGoal: 100, macroGoals: { p: "", c: "", f: "", cal: "" } })
 };
 const DEF_HABITS = () => ({ water: [], macros: [], workout: { done: false, note: "" } });
-const PATH = { todos: ["dashboard", "todos"], dump: ["dashboard", "dump"], top3: ["dashboard", "top3"], tracker: ["dashboard", "tracker"], goals: ["dashboard", "goals"], parents: ["dashboard", "parents"], settings: ["dashboard", "settings"] };
+const PATH = { todos: ["dashboard", "todos"], dump: ["dashboard", "dump"], top3: ["dashboard", "top3"], tracker: ["dashboard", "tracker"], goals: ["dashboard", "goals"], parents: ["dashboard", "parents"], home: ["dashboard", "home"], settings: ["dashboard", "settings"] };
 const state = { habits: DEF_HABITS() };
 Object.keys(DEFAULTS).forEach(k => state[k] = DEFAULTS[k]());
 
@@ -543,7 +641,7 @@ window.addEventListener("offline", () => { online = false; syncUI(); });
 
 function update(key, fn) { fn(state[key]); persist(key); renderFor(key); }
 function renderFor(key) {
-  ({ todos: renderTodos, dump: renderDump, top3: renderTop3, tracker: renderTracker, goals: renderGoals, parents: renderParents,
+  ({ todos: renderTodos, dump: renderDump, top3: renderTop3, tracker: renderTracker, goals: renderGoals, parents: renderParents, home: renderHome,
      settings: () => { applyTheme(); renderHabits(); renderGoals(); renderTracker(); } })[key]();
 }
 
@@ -738,15 +836,8 @@ function renderCalendars() {
   const d0 = startOfDay(new Date()), now = Date.now();
   const today = occ(d0.getTime(), addDays(d0, 1).getTime());
   $("#todayList").innerHTML = today.length ? today.map(o => evRow(o, now)).join("") : `<div class="empty">Nothing on the calendar today. 🌿</div>`;
-  const wk = occ(d0.getTime(), addDays(d0, 7).getTime());
-  let html = "";
-  for (let i = 0; i < 7; i++) {
-    const a = addDays(d0, i), b = addDays(d0, i + 1);
-    const evs = wk.filter(o => o.start < b.getTime() && Math.max(o.end, o.start + 1) > a.getTime());
-    html += `<div class="day ${i === 0 ? "today" : ""}"><h4>${a.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}</h4>${evs.map(o => `<div class="wev" style="--c:${calColor(o.cal)}"><b>${o.allDay ? "ALL DAY" : fmtTime(o.start)}</b>${esc(o.summary)}</div>`).join("") || '<div class="tiny muted">Free</div>'}</div>`;
-  }
-  $("#weekGrid").innerHTML = html;
-  $("#weekRange").textContent = d0.toLocaleDateString([], { month: "short", day: "numeric" }) + " – " + addDays(d0, 6).toLocaleDateString([], { month: "short", day: "numeric" });
+  const up = occ(addDays(d0, 1).getTime(), addDays(d0, 4).getTime());
+  $("#comingUp").innerHTML = up.length ? up.slice(0, 8).map(o => `<div class="cu" style="border-left:4px solid ${calColor(o.cal)};padding-left:8px"><b>${esc(new Date(o.start).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}</b>${o.allDay ? "All day" : esc(fmtTime(o.start))} · ${esc(o.summary)}</div>`).join("") : `<div class="tiny muted">Nothing scheduled in the next 3 days.</div>`;
   $("#calNote").textContent = calNote;
   renderMonth();
 }
@@ -796,6 +887,8 @@ function renderHabits() {
   $("#workBig").textContent = h.workout.done ? "Done ✓" : "Not yet";
   $("#workBtn").textContent = h.workout.done ? "Undo" : "Mark workout done";
   if (document.activeElement !== $("#workNote")) $("#workNote").value = h.workout.note || "";
+  const si = streakInfo(); $("#workStreak").textContent = `${si.wk} workout${si.wk === 1 ? "" : "s"} this week` + (si.streak >= 2 ? ` · 🔥 ${si.streak} days in a row` : "");
+  renderWins();
 }
 
 /* ---------- to-dos ---------- */
@@ -811,13 +904,14 @@ function renderTodos() {
   const all = SECTIONS.concat(extra);
   $("#todoFilters").innerHTML = ["All", ...all].map(s => `<button class="chip" data-act="todoFilter" data-s="${esc(s)}" aria-pressed="${todoFilter === s}">${esc(s)}${s === "All" ? ` (${open.length})` : ` (${open.filter(i => i.section === s).length})`}</button>`).join("");
   const byDue = (a, b) => (a.due || "9999").localeCompare(b.due || "9999") || a.created - b.created;
-  const row = i => { const d = dueInfo(i.due); return `<div class="todo ${i.done ? "done" : ""}"><button class="chk" data-act="todoToggle" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">✓</button><div class="tt">${esc(i.text)}${d && !i.done ? `<span class="due ${d.cls}">${esc(d.lbl)}</span>` : ""}</div>${i.done ? "" : `<button class="star" data-act="todoStar" data-id="${i.id}" title="Add to Top 3" aria-label="Add to Top 3">★</button><button class="x" data-act="todoEdit" data-id="${i.id}" aria-label="Edit">✎</button>`}<button class="x" data-act="todoDel" data-id="${i.id}" aria-label="Delete">✕</button></div>`; };
+  const row = i => { const d = dueInfo(i.due); return `<div class="todo ${i.done ? "done" : ""}"><button class="chk" data-act="todoToggle" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">✓</button><div class="tt">${esc(i.text)}${d && !i.done ? `<span class="due ${d.cls}">${esc(d.lbl)}</span>` : ""}</div>${i.done ? "" : `<button class="x" data-act="focusTodo" data-id="${i.id}" title="Start here" aria-label="Start here">▶</button><button class="star" data-act="todoStar" data-id="${i.id}" title="Add to Top 3" aria-label="Add to Top 3">★</button><button class="x" data-act="todoEdit" data-id="${i.id}" aria-label="Edit">✎</button>`}<button class="x" data-act="todoDel" data-id="${i.id}" aria-label="Delete">✕</button></div>`; };
   const secs = todoFilter === "All" ? all : [todoFilter];
   let html = secs.map(sec => { const l = open.filter(i => i.section === sec).sort(byDue); return l.length ? `<div class="tg"><h3>${esc(sec)} <span>${l.length}</span></h3>${l.map(row).join("")}</div>` : ""; }).join("");
   if (!html) html = `<div class="empty">Nothing open here. Nice. ✨</div>`;
   const dn = done.filter(i => todoFilter === "All" || i.section === todoFilter);
   if (dn.length) html += `<div class="tg"><h3>Done <span>${dn.length}</span> <button class="ghost small" data-act="todosClearDone" style="margin-left:auto">Clear done</button></h3>${dn.slice(0, 15).map(row).join("")}</div>`;
   $("#todoList").innerHTML = html;
+  renderAttention();
   const opts = all.map(s => `<option>${esc(s)}</option>`).join("");
   [["#todoSection", opts], ["#dumpSection", opts]].forEach(([sel, o]) => { const el = $(sel), v = el.value; el.innerHTML = o; if (v) el.value = v; });
 }
@@ -956,16 +1050,16 @@ const ACT = {
     ["#mP", "#mC", "#mF", "#mCal", "#mLabel"].forEach(s => $(s).value = ""); persistHabits(); renderHabits();
   },
   macroDel: b => { state.habits.macros = state.habits.macros.filter(m => m.id !== b.dataset.id); persistHabits(); renderHabits(); },
-  workout: () => { state.habits.workout.done = !state.habits.workout.done; persistHabits(); renderHabits(); },
+  workout: () => { const w = state.habits.workout; w.done = !w.done; persistHabits(); homeUpd(h => { h.workoutDays = h.workoutDays || []; const k = dKey(), i = h.workoutDays.indexOf(k); if (w.done && i < 0) h.workoutDays.push(k); if (!w.done && i >= 0) h.workoutDays.splice(i, 1); h.workoutDays = h.workoutDays.slice(-120); }); if (w.done) celebrate(true); },
   top3Add: () => { const t = $("#top3Text").value.trim(); if (t && addTop3(t)) $("#top3Text").value = ""; },
-  top3Toggle: b => { const it = state.top3.items.find(i => i.id === b.dataset.id); update("top3", s => { it.done = !it.done; }); if (it.todoId) { const td = state.todos.items.find(x => x.id === it.todoId); if (td) update("todos", () => { td.done = it.done; }); } },
+  top3Toggle: b => { const it = state.top3.items.find(i => i.id === b.dataset.id); update("top3", s => { it.done = !it.done; }); if (it.done) winAdd(it.text); else winRemove(it.text); if (it.todoId) { const td = state.todos.items.find(x => x.id === it.todoId); if (td) update("todos", () => { td.done = it.done; }); } },
   top3Del: b => update("top3", s => { s.items = s.items.filter(i => i.id !== b.dataset.id); }),
   todoAdd: () => {
     const t = $("#todoText").value.trim(); if (!t) return;
     update("todos", s => s.items.push({ id: uid(), text: t, section: $("#todoSection").value || SECTIONS[0], due: $("#todoDue").value || "", done: false, created: Date.now() }));
     $("#todoText").value = ""; $("#todoDue").value = ""; $("#todoText").focus();
   },
-  todoToggle: b => update("todos", s => { const i = s.items.find(x => x.id === b.dataset.id); i.done = !i.done; }),
+  todoToggle: b => { const i = state.todos.items.find(x => x.id === b.dataset.id), nowDone = !i.done, text = i.text; update("todos", s => { s.items.find(x => x.id === b.dataset.id).done = nowDone; }); if (nowDone) { winAdd(text); celebrate(true); } else winRemove(text); },
   todoDel: b => update("todos", s => { s.items = s.items.filter(x => x.id !== b.dataset.id); }),
   todoStar: b => { const i = state.todos.items.find(x => x.id === b.dataset.id); addTop3(i.text, i.id); },
   todoEdit: b => { const i = state.todos.items.find(x => x.id === b.dataset.id); const v = prompt("Edit to-do", i.text); if (v && v.trim()) update("todos", () => { i.text = v.trim(); }); },
@@ -999,7 +1093,7 @@ const ACT = {
     clearMedForm();
   },
   medEdit: b => { const m = state.parents.meds.find(x => x.id === b.dataset.id); medEditId = m.id; $("#medPerson").value = m.person; $("#medName").value = m.med; $("#medDue").value = m.due; $("#medEvery").value = m.every || 30; $("#medLeft").value = hasLeft(m) ? m.left : ""; $("#medBtn").textContent = "Save"; $("#medName").focus(); },
-  medDone: b => update("parents", s => { const m = s.meds.find(x => x.id === b.dataset.id); m.due = dKey(addDays(new Date(), m.every || 30)); if (hasLeft(m) && Number(m.left) > 0) m.left = Number(m.left) - 1; }),
+  medDone: b => update("parents", s => { const m = s.meds.find(x => x.id === b.dataset.id); m.due = dKey(addDays(new Date(), m.every || 30)); if (hasLeft(m) && Number(m.left) > 0) m.left = Number(m.left) - 1; }) || winAdd("Handled a parent refill", true),
   medDel: b => { const m = state.parents.meds.find(x => x.id === b.dataset.id); if (confirm("Remove " + m.med + "?")) update("parents", s => { s.meds = s.meds.filter(x => x.id !== m.id); }); },
   medTodo: b => { const m = state.parents.meds.find(x => x.id === b.dataset.id); update("todos", s => s.items.push({ id: uid(), text: `Call pharmacy: ${m.person ? m.person + " · " : ""}${m.med} refill`, section: "Parents", due: m.due || "", done: false, created: Date.now() })); },
   medRxTodo: b => { const m = state.parents.meds.find(x => x.id === b.dataset.id); update("todos", s => s.items.push({ id: uid(), text: `Call doctor: ${m.person ? m.person + " · " : ""}new prescription for ${m.med}`, section: "Parents", due: dKey(), done: false, created: Date.now() })); },
@@ -1015,6 +1109,43 @@ const ACT = {
   },
   docEdit: b => { const d = state.parents.docs.find(x => x.id === b.dataset.id); docEditId = d.id; $("#docPerson").value = d.person || ""; $("#docName").value = d.name || ""; $("#docSpec").value = d.specialty || ""; $("#docPhone").value = d.phone || ""; $("#docAddr").value = d.address || ""; $("#docNotes").value = d.notes || ""; $("#docLast").value = d.last || ""; $("#docKey").value = d.key || ""; $("#docBtn").textContent = "Save"; $("#docName").focus(); },
   docDel: b => { const d = state.parents.docs.find(x => x.id === b.dataset.id); if (confirm("Remove " + d.name + "?")) update("parents", s => { s.docs = s.docs.filter(x => x.id !== d.id); }); },
+  dayDone: () => { const first = state.home.dayClosed !== dKey(); homeUpd(h => { h.dayClosed = dKey(); }); daySummary(); if (first) celebrate(); },
+  dayRoll: () => { const tm = dKey(addDays(new Date(), 1)), t = dKey(); update("todos", s => s.items.forEach(i => { if (!i.done && i.due && i.due <= t) i.due = tm; })); closeSheet(); },
+  openReset: () => openReset(),
+  resetRoll: () => { const mon = dKey(nextMonday()), t = dKey(); update("todos", s => s.items.forEach(i => { if (!i.done && i.due && i.due <= t) i.due = mon; })); homeUpd(h => h.follow.forEach(f => { if (f.date && f.date <= t) f.date = mon; })); closeSheet(); },
+  sheetClose: () => closeSheet(),
+  energy: b => homeUpd(h => { h.energy = h.energy || {}; const t = dKey(); if (h.energy[t] === b.dataset.v) delete h.energy[t]; else h.energy[t] = b.dataset.v; trimLog(h.energy, 60); }),
+  startHere: () => { const o = focusOrder(); focusId = o.length ? o[0].id : null; focusLeft = 600; renderFocus(); },
+  focusTodo: b => { focusId = b.dataset.id; focusLeft = 600; renderFocus(); },
+  fOther: () => { const o = focusOrder(); if (o.length) { const i = o.findIndex(x => x.id === focusId); focusId = o[(i + 1) % o.length].id; } focusLeft = 600; renderFocus(); },
+  fNext: () => { const o = focusOrder(); focusId = o.length ? o[0].id : null; focusLeft = 600; renderFocus(); },
+  fStart: () => { if (focusTimer) { focusLeft = Math.max(1, (focusEnd - Date.now()) / 1000); focusStop(); $("#fStart").textContent = "Resume"; return; } if (focusLeft <= 0) focusLeft = 600; focusEnd = Date.now() + focusLeft * 1000; focusTimer = setInterval(focusTick, 500); $("#fStart").textContent = "Pause"; $("#fMsg").textContent = "You've got this. Just this one thing."; },
+  fPlus: () => { if (focusTimer) focusEnd += 300000; else focusLeft += 300; $("#fTime").textContent = fmtClock(focusTimer ? (focusEnd - Date.now()) / 1000 : focusLeft); },
+  fDone: () => { const it = state.todos.items.find(i => i.id === focusId); if (it && !it.done) { update("todos", s => { s.items.find(x => x.id === focusId).done = true; }); winAdd(it.text); } celebrate(true); renderFocus("done"); },
+  dinnerSave: () => { const t = $("#dinnerText").value.trim(); if (!t) return; homeUpd(h => { h.dinner = { date: dKey(), text: t }; }); $("#dinnerText").value = ""; },
+  dinnerClear: () => homeUpd(h => { h.dinner = { date: "", text: "" }; }),
+  groAdd: () => { const t = $("#groText").value.trim(); if (!t) return; homeUpd(h => h.grocery.push({ id: uid(), text: t, done: false })); $("#groText").value = ""; $("#groText").focus(); },
+  groToggle: b => homeUpd(h => { const x = h.grocery.find(y => y.id === b.dataset.id); x.done = !x.done; }),
+  groDel: b => homeUpd(h => { h.grocery = h.grocery.filter(y => y.id !== b.dataset.id); }),
+  groClear: () => homeUpd(h => { h.grocery = h.grocery.filter(y => !y.done); }),
+  cdAdd: () => { const l = $("#cdLabel").value.trim(), d = $("#cdDate").value; if (!l || !d) { (l ? $("#cdDate") : $("#cdLabel")).focus(); return; } homeUpd(h => h.countdowns.push({ id: uid(), label: l, date: d })); $("#cdLabel").value = ""; $("#cdDate").value = ""; },
+  cdDel: b => homeUpd(h => { h.countdowns = h.countdowns.filter(y => y.id !== b.dataset.id); }),
+  billAdd: () => { const n = $("#billName").value.trim(), d = $("#billDue").value; if (!n || !d) { (n ? $("#billDue") : $("#billName")).focus(); return; } const a = $("#billAmt").value.trim(); homeUpd(h => h.bills.push({ id: uid(), name: n, due: d, rep: $("#billRep").value, amt: a === "" ? "" : Math.max(0, num(a)) })); ["#billName", "#billDue", "#billAmt"].forEach(s => $(s).value = ""); },
+  billPaid: b => { const x = state.home.bills.find(y => y.id === b.dataset.id); if (!x) return; const name = x.name; homeUpd(h => { const y = h.bills.find(z => z.id === x.id); if (y.rep === "once") { h.bills = h.bills.filter(z => z.id !== y.id); return; } const step = k => y.rep === "weekly" ? dKey(addDays(new Date(k + "T00:00"), 7)) : y.rep === "biweekly" ? dKey(addDays(new Date(k + "T00:00"), 14)) : addMonthsKey(k, 1); let k = step(y.due); while (k < dKey()) k = step(k); y.due = k; }); winAdd("Paid: " + name, true); },
+  billDel: b => { const x = state.home.bills.find(y => y.id === b.dataset.id); if (x && confirm("Remove " + x.name + "?")) homeUpd(h => { h.bills = h.bills.filter(y => y.id !== x.id); }); },
+  qcAdd: () => { const n = $("#qcName").value.trim(); if (!n) { $("#qcName").focus(); return; } homeUpd(h => h.quick.push({ id: uid(), name: n, phone: $("#qcPhone").value.trim() })); $("#qcName").value = ""; $("#qcPhone").value = ""; },
+  qcDel: b => homeUpd(h => { h.quick = h.quick.filter(y => y.id !== b.dataset.id); }),
+  fuAdd: () => { const w = $("#fuWho").value.trim(); if (!w) { $("#fuWho").focus(); return; } homeUpd(h => h.follow.push({ id: uid(), who: w, step: $("#fuStep").value.trim(), date: $("#fuDate").value })); ["#fuWho", "#fuStep", "#fuDate"].forEach(s => $(s).value = ""); },
+  fuDone: b => { const f = state.home.follow.find(y => y.id === b.dataset.id); if (!f) return; const label = "Followed up: " + f.who; homeUpd(h => { h.follow = h.follow.filter(y => y.id !== f.id); }); winAdd(label, true); celebrate(true); },
+  fuPush: b => homeUpd(h => { const f = h.follow.find(y => y.id === b.dataset.id); f.date = dKey(addDays(new Date((f.date && f.date > dKey() ? f.date : dKey()) + "T00:00"), 7)); }),
+  fuDel: b => homeUpd(h => { h.follow = h.follow.filter(y => y.id !== b.dataset.id); }),
+  presetSave: () => {
+    const label = $("#mLabel").value.trim(), p = num($("#mP").value), c = num($("#mC").value), f = num($("#mF").value), cal = $("#mCal").value === "" ? Math.round(p * 4 + c * 4 + f * 9) : num($("#mCal").value);
+    if (!label || !(p || c || f || cal)) { $("#presetHint").textContent = "Type a meal name and its numbers above first, then save."; return; }
+    homeUpd(h => h.presets.push({ id: uid(), label, p, c, f, cal })); ["#mP", "#mC", "#mF", "#mCal", "#mLabel"].forEach(s => $(s).value = ""); $("#presetHint").textContent = "Saved. It's now a one-tap button above.";
+  },
+  presetUse: b => { const x = state.home.presets.find(y => y.id === b.dataset.id); if (!x) return; state.habits.macros.push({ id: uid(), label: x.label, p: x.p, c: x.c, f: x.f, cal: x.cal }); persistHabits(); renderHabits(); },
+  presetDel: b => homeUpd(h => { h.presets = h.presets.filter(y => y.id !== b.dataset.id); }),
   quoteNew: () => { let i; do { i = Math.floor(Math.random() * QUOTES.length); } while (i === quoteIdx && QUOTES.length > 1); quoteIdx = i; renderQuote(); },
   refresh: () => { loadCalendars(); loadWeather(); importInbox(); },
   signOut: async () => { if (DEMO) return; await fb.signOut(auth); },
@@ -1030,13 +1161,172 @@ document.addEventListener("change", e => {
   else if (t.id === "goalClients") update("tracker", s => { s.goalClients = num(t.value) || 10; });
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && !$("#parentsPanel").hidden) ACT.parentsClose();
+  if (e.key === "Escape") { if (!$("#sheet").hidden) closeSheet(); else if (!$("#parentsPanel").hidden) ACT.parentsClose(); }
   if (e.key === "Enter" && !e.shiftKey) {
-    const map = { todoText: "todoAdd", top3Text: "top3Add", stepText: "stepAdd", mLabel: "macroAdd", medName: "medSave", docName: "docSave" };
+    const map = { todoText: "todoAdd", top3Text: "top3Add", stepText: "stepAdd", mLabel: "macroAdd", medName: "medSave", docName: "docSave", dinnerText: "dinnerSave", groText: "groAdd", cdLabel: "cdAdd", billName: "billAdd", qcName: "qcAdd", fuWho: "fuAdd", fuStep: "fuAdd" };
     if (map[e.target.id]) { e.preventDefault(); ACT[map[e.target.id]](); }
   }
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target.id === "dumpText") ACT.dumpAdd();
 });
+
+/* ---------- home: wins, energy, dinner, groceries, countdowns, bills, quick-call, follow-ups ---------- */
+const trimLog = (o, n) => { const k = Object.keys(o).sort(); k.slice(0, Math.max(0, k.length - n)).forEach(x => delete o[x]); };
+const weekStart = (d = new Date()) => { const x = startOfDay(d); x.setDate(x.getDate() - x.getDay()); return x; };
+const fmtDay = k => new Date(k + "T00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+const nextMonday = () => { const d = startOfDay(new Date()), n = (8 - d.getDay()) % 7 || 7; return addDays(d, n); };
+const homeUpd = fn => update("home", fn);
+function winsToday() { const w = state.home.wins; return w && w.date === dKey() ? w.items : []; }
+function winAdd(text, dup) {
+  homeUpd(h => {
+    const k = dKey(); if (!h.wins || h.wins.date !== k) h.wins = { date: k, items: [] };
+    if (!dup && h.wins.items.includes(text)) return;
+    h.wins.items.push(text); h.doneLog = h.doneLog || {}; h.doneLog[k] = (h.doneLog[k] || 0) + 1; trimLog(h.doneLog, 60);
+  });
+}
+function winRemove(text) {
+  homeUpd(h => {
+    const k = dKey(); if (!h.wins || h.wins.date !== k) return;
+    const i = h.wins.items.indexOf(text); if (i < 0) return;
+    h.wins.items.splice(i, 1); h.doneLog = h.doneLog || {}; h.doneLog[k] = Math.max(0, (h.doneLog[k] || 1) - 1);
+  });
+}
+function habitWins() {
+  const h = state.habits, out = [], tot = h.water.reduce((a, b) => a + b, 0), goal = num(state.settings.waterGoal) || 100;
+  if (tot >= goal) out.push("Hit your water goal 💧"); else if (tot > 0) out.push(`Logged ${r1(tot)} oz of water`);
+  if (h.workout.done) out.push("Worked out 💪");
+  if (h.macros.length) out.push(`Logged ${h.macros.length} meal${h.macros.length === 1 ? "" : "s"}`);
+  if ((state.home.energy || {})[dKey()]) out.push("Checked in on your energy");
+  return out;
+}
+function renderWins() {
+  const items = winsToday(), hw = habitWins(), n = items.length + hw.length;
+  $("#winsBig").textContent = n;
+  $("#winsList").innerHTML = n ? items.concat(hw).map(t => `<div class="win">✓ ${esc(t)}</div>`).join("") : `<div class="empty">Nothing logged yet. One small thing counts.</div>`;
+  $("#dayBtn").textContent = state.home.dayClosed === dKey() ? "Day closed ✓ (see summary)" : "Done for the day ✓";
+}
+const ENERGY = { low: ["🪫", "Low", "var(--danger)"], ok: ["🙂", "Okay", "var(--gold)"], high: ["⚡", "High", "var(--accent)"] };
+function renderEnergy() {
+  const e = state.home.energy || {}, t = dKey();
+  $$("#energyBtns button").forEach(b => b.setAttribute("aria-pressed", String(e[t] === b.dataset.v)));
+  const days = [...Array(7)].map((_, i) => addDays(startOfDay(new Date()), i - 6));
+  $("#energyTrend").innerHTML = days.map(d => { const v = e[dKey(d)]; return `<span class="edot" title="${esc(fmtDay(dKey(d)))}${v ? ": " + ENERGY[v][1] : ""}"><i style="background:${v ? ENERGY[v][2] : "var(--soft)"}"></i>${d.toLocaleDateString([], { weekday: "narrow" })}</span>`; }).join("");
+  const hi = [...new Set(days.filter(d => e[dKey(d)] === "high").map(d => d.toLocaleDateString([], { weekday: "long" })))];
+  $("#energyNote").textContent = hi.length ? "High-energy days lately: " + hi.join(", ") : "Tap how you feel. Patterns show up after a few days.";
+}
+function streakInfo() {
+  const days = new Set(state.home.workoutDays || []); let d = startOfDay(new Date()), streak = 0, wk = 0;
+  if (!days.has(dKey(d))) d = addDays(d, -1);
+  while (days.has(dKey(d))) { streak++; d = addDays(d, -1); }
+  const ws = weekStart(); for (let i = 0; i < 7; i++) if (days.has(dKey(addDays(ws, i)))) wk++;
+  return { streak, wk };
+}
+function renderDinner() {
+  const d = state.home.dinner, on = d && d.date === dKey() && d.text;
+  $("#dinnerShow").innerHTML = on ? `<div class="dinner">🍽️ <span>${esc(d.text)}</span><button class="x" data-act="dinnerClear" aria-label="Clear dinner">✕</button></div>` : `<div class="tiny muted" style="margin:6px 0">Nothing planned yet for tonight.</div>`;
+}
+function renderGro() {
+  const g = state.home.grocery, left = g.filter(x => !x.done).length;
+  $("#groSub").textContent = g.length ? `· ${left} to buy` : "";
+  $("#groList").innerHTML = g.length ? g.map(x => `<div class="gro ${x.done ? "done" : ""}"><button class="chk" data-act="groToggle" data-id="${x.id}" aria-pressed="${!!x.done}" aria-label="Got it">✓</button><span>${esc(x.text)}</span><button class="x" data-act="groDel" data-id="${x.id}" aria-label="Remove">✕</button></div>`).join("") : `<div class="empty">The list is empty.</div>`;
+  $("#groClear").hidden = !g.some(x => x.done);
+}
+function renderCd() {
+  const t = startOfDay(new Date()), list = [...state.home.countdowns].sort((a, b) => a.date.localeCompare(b.date));
+  $("#cdList").innerHTML = list.length ? list.map(c => {
+    const n = Math.round((new Date(c.date + "T00:00") - t) / DAY), lbl = n === 0 ? "Today! 🎉" : n === 1 ? "Tomorrow" : n > 0 ? `${n} days` : `${-n} days ago`;
+    return `<div class="cd ${n < 0 ? "past" : ""}"><div class="cdn">${lbl}</div><div class="cdl">${esc(c.label)}<small>${esc(fmtDay(c.date))}</small></div><button class="x" data-act="cdDel" data-id="${c.id}" aria-label="Remove">✕</button></div>`;
+  }).join("") : `<div class="empty">Add a trip, a launch date, a school break.</div>`;
+}
+const billDays = b => Math.round((new Date(b.due + "T00:00") - startOfDay(new Date())) / DAY);
+const REP = { monthly: "monthly", biweekly: "every 2 weeks", weekly: "weekly", once: "one time" };
+function addMonthsKey(k, n) { const d = new Date(k + "T00:00"), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return dKey(d); }
+function renderBills() {
+  const list = [...state.home.bills].sort((a, b) => a.due.localeCompare(b.due));
+  $("#billList").innerHTML = list.length ? list.map(b => {
+    const n = billDays(b), lbl = n < 0 ? `Overdue ${-n} day${n === -1 ? "" : "s"}` : n === 0 ? "Due today" : n <= 7 ? `In ${n} day${n === 1 ? "" : "s"}` : fmtDay(b.due), cls = n < 0 ? "over" : n <= 3 ? "today" : "";
+    return `<div class="med"><div class="mn">${esc(b.name)}<small>${REP[b.rep] || ""}${b.amt ? " · $" + Number(b.amt).toLocaleString() : ""}</small></div><span class="due ${cls}" style="margin:0">${lbl}</span><button class="small primary" data-act="billPaid" data-id="${b.id}">Paid ✓</button><button class="x" data-act="billDel" data-id="${b.id}" aria-label="Delete">✕</button></div>`;
+  }).join("") : `<div class="empty">Add a bill and its next due date.</div>`;
+  const soon = list.filter(b => billDays(b) <= 7).length, al = $("#billsAlert");
+  al.hidden = !soon; al.textContent = soon ? `💳 ${soon} bill${soon === 1 ? "" : "s"} due within a week` : "";
+}
+function renderQc() {
+  const q = state.home.quick;
+  $("#qcCount").textContent = q.length ? `Open the list (${q.length})` : "Open the list";
+  $("#qcList").innerHTML = q.length ? q.map(x => { const tel = String(x.phone || "").replace(/[^0-9+]/g, ""); return `<div class="doc"><div class="dn">${esc(x.name)}</div><div class="dl">${tel ? `<a class="btn" href="tel:${esc(tel)}">☎ ${esc(x.phone)}</a>` : ""}<button class="x" data-act="qcDel" data-id="${x.id}" aria-label="Delete">✕</button></div></div>`; }).join("") : `<div class="empty">Add the school, pharmacy, vet, anyone you call often.</div>`;
+}
+function renderFollow() {
+  const list = [...state.home.follow].sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999")), t = dKey();
+  $("#fuList").innerHTML = list.length ? list.map(f => { const d = dueInfo(f.date); return `<div class="med"><span class="who">${esc(f.who)}</span><div class="mn">${esc(f.step || "Follow up")}</div>${d ? `<span class="due ${d.cls}" style="margin:0">${esc(d.lbl)}</span>` : ""}<button class="small primary" data-act="fuDone" data-id="${f.id}">Done ✓</button><button class="small" data-act="fuPush" data-id="${f.id}">+1 wk</button><button class="x" data-act="fuDel" data-id="${f.id}" aria-label="Delete">✕</button></div>`; }).join("") : `<div class="empty">Add who you need to follow up with and the next step.</div>`;
+  const due = list.filter(f => f.date && f.date <= t).length;
+  $("#fuSum").textContent = due ? `${due} due today or earlier` : (list.length ? "Nothing due today" : "");
+}
+function renderPresets() {
+  const p = state.home.presets;
+  $("#presetRow").innerHTML = p.map(x => `<button class="chip" data-act="presetUse" data-id="${x.id}">＋ ${esc(x.label)} · ${Math.round(x.cal)} cal</button>`).join("");
+  $("#presetManage").innerHTML = p.map(x => `<div class="entry"><span>${esc(x.label)} · P${x.p} C${x.c} F${x.f} · ${Math.round(x.cal)} cal</span><button class="x" data-act="presetDel" data-id="${x.id}" aria-label="Delete preset">✕</button></div>`).join("");
+}
+function renderAttention() {
+  const t = dKey(), el = $("#attn");
+  const td = state.todos.items.filter(i => !i.done && i.due && i.due <= t).sort((a, b) => a.due.localeCompare(b.due) || a.created - b.created);
+  const fu = state.home.follow.filter(f => f.date && f.date <= t).sort((a, b) => a.date.localeCompare(b.date));
+  const n = td.length + fu.length; el.hidden = !n; if (!n) { el.innerHTML = ""; return; }
+  const rows = td.slice(0, 5).map(i => { const d = dueInfo(i.due); return `<div class="todo"><button class="chk" data-act="todoToggle" data-id="${i.id}" aria-pressed="false" aria-label="Done">✓</button><div class="tt">${esc(i.text)}<span class="due ${d.cls}">${esc(d.lbl)}</span></div><button class="small" data-act="focusTodo" data-id="${i.id}">▶ Start</button></div>`; })
+    .concat(fu.slice(0, 3).map(f => `<div class="todo"><button class="chk" data-act="fuDone" data-id="${f.id}" aria-pressed="false" aria-label="Done">✓</button><div class="tt">Follow up: ${esc(f.who)}${f.step ? " · " + esc(f.step) : ""}<span class="due ${dueInfo(f.date).cls}">${esc(dueInfo(f.date).lbl)}</span></div></div>`));
+  const more = Math.max(0, td.length - 5) + Math.max(0, fu.length - 3);
+  el.innerHTML = `<h3>Needs attention · ${n}</h3>${rows.join("")}${more ? `<div class="tiny muted" style="margin-top:6px">+${more} more in the list below</div>` : ""}`;
+}
+function renderHome() {
+  state.home.grocery = state.home.grocery || []; ["countdowns", "bills", "quick", "follow", "presets", "workoutDays"].forEach(k => state.home[k] = state.home[k] || []);
+  state.home.energy = state.home.energy || {}; state.home.doneLog = state.home.doneLog || {};
+  renderEnergy(); renderDinner(); renderGro(); renderCd(); renderBills(); renderQc(); renderFollow(); renderPresets(); renderAttention(); renderHabits();
+  const sa = $("#sundayAlert"); sa.hidden = !(new Date().getDay() === 0 && state.home.resetSeen !== dKey());
+}
+
+/* ---------- sheet (summary, reset, focus) ---------- */
+function openSheet(title, html) { $("#sheetTitle").textContent = title; $("#sheetBody").innerHTML = html; $("#sheet").hidden = false; document.body.style.overflow = "hidden"; $("#sheet").scrollTop = 0; }
+function closeSheet() { focusStop(); $("#sheet").hidden = true; if ($("#parentsPanel").hidden) document.body.style.overflow = ""; }
+function celebrate(small) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.createElement("canvas"); c.id = "confetti"; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
+  const g = c.getContext("2d"), N = small ? 40 : 140, cols = ["#c29a54", "#bc775a", "#8bbf9f", "#e0568f", "#7e57c2", "#3f7fd1"];
+  const P = Array.from({ length: N }, () => ({ x: innerWidth / 2 + (Math.random() - .5) * 200, y: innerHeight * (small ? .55 : .4), vx: (Math.random() - .5) * (small ? 8 : 14), vy: -(Math.random() * (small ? 9 : 14) + 4), s: Math.random() * 7 + 4, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[Math.floor(Math.random() * cols.length)] }));
+  let f = 0; const lim = small ? 70 : 110;
+  (function step() { g.clearRect(0, 0, c.width, c.height); P.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.r += p.vr; g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .6); g.restore(); }); if (++f < lim) requestAnimationFrame(step); else c.remove(); })();
+  setTimeout(() => c.remove(), 5000);
+}
+function daySummary() {
+  const wins = winsToday().concat(habitWins()), t = dKey(), open = state.todos.items.filter(i => !i.done && i.due && i.due <= t);
+  const lines = ["Rest is part of the work, not a reward for finishing it.", "You carried a lot today.", "Good enough is a loving standard.", "Tomorrow gets a fresh start, and you're allowed to take one."], line = lines[new Date().getDate() % lines.length];
+  openSheet("Done for the day", `<div class="card"><span class="eyebrow">Today you</span><div class="big">${wins.length} win${wins.length === 1 ? "" : "s"}</div>${wins.length ? wins.map(w => `<div class="win">✓ ${esc(w)}</div>`).join("") : `<div class="empty">A quiet day still counts. You showed up.</div>`}<p class="muted" style="font-style:italic;margin-top:12px">${esc(line)}</p></div>` +
+    (open.length ? `<div class="card" style="margin-top:12px"><span class="eyebrow">Still open</span><div class="tiny muted" style="margin-bottom:6px">${open.length} item${open.length === 1 ? "" : "s"} due today or earlier</div>${open.slice(0, 6).map(i => `<div class="win">${esc(i.text)}</div>`).join("")}<div class="btns"><button class="primary" data-act="dayRoll">Move these to tomorrow</button><button class="ghost" data-act="sheetClose">Leave them</button></div></div>` : `<div class="card" style="margin-top:12px"><span class="eyebrow">Still open</span><div>Nothing left over from today. 🌿</div><div class="btns"><button class="primary" data-act="sheetClose">Close the day</button></div></div>`));
+}
+function openReset() {
+  const keys = [...Array(7)].map((_, i) => dKey(addDays(startOfDay(new Date()), i - 6)));
+  const done = keys.reduce((a, k) => a + ((state.home.doneLog || {})[k] || 0), 0), wk = keys.filter(k => (state.home.workoutDays || []).includes(k)).length;
+  const en = keys.map(k => (state.home.energy || {})[k]).filter(Boolean), hi = en.filter(v => v === "high").length;
+  const t = dKey(), left = state.todos.items.filter(i => !i.done && i.due && i.due <= t), fu = state.home.follow.filter(f => f.date && f.date <= t), mon = nextMonday();
+  const monLbl = mon.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+  homeUpd(h => { h.resetSeen = dKey(); });
+  openSheet("Weekly reset", `<div class="card"><span class="eyebrow">Last 7 days</span><div class="big">${done} thing${done === 1 ? "" : "s"} finished</div><div class="win">${wk} workout${wk === 1 ? "" : "s"}</div>${en.length ? `<div class="win">${hi} high-energy day${hi === 1 ? "" : "s"} out of ${en.length} checked in</div>` : ""}<p class="muted" style="font-style:italic;margin-top:12px">You did real things this week. Start there.</p></div>` +
+    `<div class="card" style="margin-top:12px"><span class="eyebrow">Carry forward</span>${left.length || fu.length ? `<div class="tiny muted" style="margin-bottom:6px">${left.length} to-do${left.length === 1 ? "" : "s"} due or overdue${fu.length ? `, ${fu.length} follow-up${fu.length === 1 ? "" : "s"}` : ""}</div>${left.slice(0, 8).map(i => `<div class="win">${esc(i.text)}</div>`).join("")}<div class="btns"><button class="primary" data-act="resetRoll">Move them to ${esc(monLbl)}</button><button class="ghost" data-act="sheetClose">Keep as is</button></div>` : `<div>Nothing overdue. A clean slate. ✨</div><div class="btns"><button class="primary" data-act="sheetClose">Close</button></div>`}</div>`);
+}
+let focusId = null, focusLeft = 600, focusEnd = 0, focusTimer = null;
+const focusOrder = () => state.todos.items.filter(i => !i.done).sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999") || a.created - b.created);
+const fmtClock = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + pad(s % 60); };
+function focusStop() { if (focusTimer) { clearInterval(focusTimer); focusTimer = null; } }
+function renderFocus(mode) {
+  focusStop();
+  let html;
+  const it = state.todos.items.find(i => i.id === focusId);
+  if (mode === "done") html = `<div class="card focus"><div class="focus-big">🎉</div><div class="focus-task">Done. That's a win.</div><div class="btns"><button class="primary" data-act="fNext">Pick the next one</button><button class="ghost" data-act="sheetClose">I'm good for now</button></div></div>`;
+  else if (!it) html = `<div class="card focus"><div class="focus-task">Nothing open on your list. Enjoy that. ✨</div><div class="btns"><button class="primary" data-act="sheetClose">Close</button></div></div>`;
+  else html = `<div class="card focus"><span class="eyebrow">Just this one thing</span><div class="focus-task">${esc(it.text)}</div><div class="focus-timer" id="fTime">${fmtClock(focusLeft)}</div><div class="btns"><button class="primary" id="fStart" data-act="fStart">Start 10 minutes</button><button data-act="fPlus">+5 min</button></div><div class="btns"><button class="primary" data-act="fDone">Done ✓</button><button class="ghost" data-act="fOther">Pick another</button></div><p class="tiny muted" id="fMsg">Not sure how to begin? Make it the very next physical action, like "open the doc and write one sentence." Stopping after 10 minutes still counts.</p></div>`;
+  openSheet("Start here", html);
+}
+function focusTick() {
+  const left = (focusEnd - Date.now()) / 1000; if ($("#fTime")) $("#fTime").textContent = fmtClock(left);
+  if (left <= 0) { focusStop(); focusLeft = 0; if ($("#fMsg")) $("#fMsg").textContent = "Time! Keep going or stop. Both count."; if ($("#fStart")) $("#fStart").textContent = "Restart 10 minutes"; try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} }
+}
 
 /* ---------- start-up ---------- */
 function tick() {
