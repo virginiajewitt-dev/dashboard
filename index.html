@@ -106,8 +106,24 @@ section{margin:0 0 26px;scroll-margin-top:60px}
 .quote button{grid-row:1/3;grid-column:2}
 @media(max-width:560px){.quote{grid-template-columns:1fr}.quote button{grid-row:auto;grid-column:1;justify-self:start}}
 .pill-alert{display:inline-block;margin:0 0 12px;padding:8px 16px;border-radius:99px;background:var(--gold);color:#1a1a1a;font-weight:700;font-size:14px;text-decoration:none}
-.med-add{display:grid;grid-template-columns:150px 1.6fr 160px 130px auto;gap:8px;margin-bottom:10px}
+.med-add{display:grid;grid-template-columns:130px 1.6fr 150px 110px 110px auto;gap:8px;margin-bottom:10px}
 @media(max-width:900px){.med-add{grid-template-columns:1fr 1fr}.med-add #medName,.med-add button{grid-column:1/-1}}
+.panel{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+.panel[hidden]{display:none}
+.panel-in{max-width:900px;margin:0 auto;padding:16px 16px 60px}
+.panel-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}
+.panel-top h2{margin:0;flex:1}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1}
+.tabs button.on{background:var(--accent);color:var(--on-accent)}
+.doc-add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.doc-add .wide{grid-column:1/-1}
+.doc{padding:12px 4px;border-bottom:1px solid var(--line)}
+.doc .dn{font-weight:700;overflow-wrap:anywhere}
+.doc .dn small{font-weight:400;color:var(--muted)}
+.doc .dl{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.doc a.btn{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:10px;background:var(--soft);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none}
+.doc .nt{color:var(--muted);font-size:13px;margin-top:6px;overflow-wrap:anywhere}
 .med{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .med .who{font:700 12px Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase;background:var(--soft);color:var(--accent);padding:3px 10px;border-radius:99px}
 .med .mn{flex:1;min-width:140px;font-weight:600;overflow-wrap:anywhere}
@@ -257,16 +273,10 @@ section{margin:0 0 26px;scroll-margin-top:60px}
   </section>
 
   <section id="parents">
-    <div class="sec-head"><h2>Parents · meds &amp; refills</h2><span class="muted tiny" id="parentsSum"></span></div>
+    <div class="sec-head"><h2>Parents</h2><span class="muted tiny" id="parentsSum"></span></div>
     <div class="card">
-      <div class="med-add">
-        <input id="medPerson" list="medPeople" type="text" placeholder="Who" maxlength="30"><datalist id="medPeople"><option value="Mom"><option value="Dad"></datalist>
-        <input id="medName" type="text" placeholder="Medication" maxlength="80">
-        <input id="medDue" type="date" aria-label="Next refill date">
-        <input id="medEvery" type="number" inputmode="numeric" placeholder="Every (days)" value="30" min="1" aria-label="Refill every how many days">
-        <button class="primary" id="medBtn" data-act="medSave">Add</button>
-      </div>
       <div id="medList"></div>
+      <div class="row" style="margin-top:10px"><button class="primary" data-act="parentsOpen">Meds &amp; contacts</button></div>
     </div>
   </section>
 
@@ -361,6 +371,36 @@ section{margin:0 0 26px;scroll-margin-top:60px}
 </div>
 <div class="err" id="err"><span id="errMsg"></span><button data-act="errClose">OK</button></div>
 
+  <div class="panel" id="parentsPanel" hidden role="dialog" aria-label="Parents meds and contacts">
+    <div class="panel-in">
+      <div class="panel-top"><h2>Parents · meds &amp; contacts</h2><button class="primary" data-act="parentsClose">Close ✕</button></div>
+      <div class="tabs"><button id="tabMeds" data-act="tabMeds">Medications</button><button id="tabDocs" data-act="tabDocs">Doctors</button></div>
+      <div id="paneMeds" class="card">
+        <div class="med-add">
+          <input id="medPerson" list="medPeople" type="text" placeholder="Who" maxlength="30"><datalist id="medPeople"><option value="Mom"><option value="Dad"></datalist>
+          <input id="medName" type="text" placeholder="Medication" maxlength="80">
+          <input id="medDue" type="date" aria-label="Next refill date">
+          <input id="medEvery" type="number" inputmode="numeric" placeholder="Every (days)" value="30" min="1" aria-label="Refill every how many days">
+          <input id="medLeft" type="number" inputmode="numeric" placeholder="Refills left" min="0" aria-label="Refills left">
+          <button class="primary" id="medBtn" data-act="medSave">Add</button>
+        </div>
+        <div id="medAll"></div>
+      </div>
+      <div id="paneDocs" class="card" hidden>
+        <div class="doc-add">
+          <input id="docPerson" list="medPeople" type="text" placeholder="Whose doctor (Mom / Dad)" maxlength="30">
+          <input id="docName" type="text" placeholder="Doctor name" maxlength="80">
+          <input id="docSpec" type="text" placeholder="Specialty" maxlength="60">
+          <input id="docPhone" type="tel" inputmode="tel" placeholder="Phone" maxlength="30">
+          <input id="docAddr" class="wide" type="text" placeholder="Address" maxlength="160">
+          <input id="docNotes" class="wide" type="text" placeholder="Notes (optional)" maxlength="160">
+          <button class="primary wide" id="docBtn" data-act="docSave">Add doctor</button>
+        </div>
+        <div id="docList"></div>
+      </div>
+    </div>
+  </div>
+
 <script src="ics.js"></script>
 <script type="module">
 /* =========================== SETTINGS YOU MAY CHANGE =========================== */
@@ -418,7 +458,7 @@ const DEFAULTS = {
   top3: () => ({ items: [], date: "" }),
   tracker: () => ({ steps: [{ id: "s1", text: "Deploy the AI product", done: false }, { id: "s2", text: "Contact the agency client list", done: false }], counts: {}, goalClients: 10 }),
   goals: () => clone(DEFAULT_GOALS),
-  parents: () => ({ meds: [] }),
+  parents: () => ({ meds: [], docs: [] }),
   settings: () => ({ theme: "sage", layout: "timeline", waterGoal: 100, macroGoals: { p: "", c: "", f: "", cal: "" } })
 };
 const DEF_HABITS = () => ({ water: [], macros: [], workout: { done: false, note: "" } });
@@ -785,21 +825,44 @@ function renderDump() {
 }
 
 /* ---------- parents: meds & refills ---------- */
-let medEditId = null;
+let medEditId = null, docEditId = null, panelTab = "meds";
 const daysUntil = d => Math.round((new Date(d + "T00:00") - startOfDay(new Date())) / DAY);
-function renderParents() {
-  const meds = [...state.parents.meds].sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
-  $("#medList").innerHTML = meds.length ? meds.map(m => {
-    const n = m.due ? daysUntil(m.due) : null;
-    const lbl = n === null ? "No date" : n < 0 ? `Overdue ${-n} day${n === -1 ? "" : "s"}` : n === 0 ? "Due today" : n <= 7 ? `In ${n} day${n === 1 ? "" : "s"}` : new Date(m.due + "T00:00").toLocaleDateString([], { month: "short", day: "numeric" });
-    const cls = n !== null && n < 0 ? "over" : n !== null && n <= 3 ? "today" : "";
-    return `<div class="med"><span class="who">${esc(m.person || "—")}</span><div class="mn">${esc(m.med)}<small>refill every ${m.every || 30} days${m.due ? " · next " + new Date(m.due + "T00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) : ""}</small></div><span class="due ${cls}" style="margin:0">${lbl}</span><button class="small primary" data-act="medDone" data-id="${m.id}">Refilled ✓</button><button class="small" data-act="medTodo" data-id="${m.id}" title="Add a to-do to call the pharmacy">☎ To-do</button><button class="x" data-act="medEdit" data-id="${m.id}" aria-label="Edit">✎</button><button class="x" data-act="medDel" data-id="${m.id}" aria-label="Delete">✕</button></div>`;
-  }).join("") : `<div class="empty">Add the first medication and its next refill date.</div>`;
-  const soon = meds.filter(m => m.due && daysUntil(m.due) <= 7).length;
-  $("#parentsSum").textContent = soon ? `${soon} need attention this week` : (meds.length ? "All set for now" : "");
-  const al = $("#parentsAlert"); al.hidden = !soon; al.textContent = soon ? `💊 ${soon} parent refill${soon === 1 ? "" : "s"} due within a week` : "";
+const hasLeft = m => m.left !== undefined && m.left !== null && m.left !== "" && !isNaN(Number(m.left));
+const outOfRefills = m => hasLeft(m) && Number(m.left) <= 0;
+const needsAction = m => outOfRefills(m) || (m.due && daysUntil(m.due) <= 7);
+function medRow(m, full) {
+  const n = m.due ? daysUntil(m.due) : null;
+  const lbl = n === null ? "No date" : n < 0 ? `Overdue ${-n} day${n === -1 ? "" : "s"}` : n === 0 ? "Due today" : n <= 7 ? `In ${n} day${n === 1 ? "" : "s"}` : new Date(m.due + "T00:00").toLocaleDateString([], { month: "short", day: "numeric" });
+  const cls = n !== null && n < 0 ? "over" : n !== null && n <= 3 ? "today" : "";
+  const out = outOfRefills(m);
+  const left = hasLeft(m) ? ` · ${Number(m.left)} refill${Number(m.left) === 1 ? "" : "s"} left` : "";
+  const sub = out ? "No refills left. Call the doctor for a new prescription." : `refill every ${m.every || 30} days${m.due ? " · next " + new Date(m.due + "T00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) : ""}${left}`;
+  const badge = out ? `<span class="due over" style="margin:0">Out of refills</span>` : `<span class="due ${cls}" style="margin:0">${lbl}</span>`;
+  const btns = out
+    ? `<button class="small primary" data-act="medRxTodo" data-id="${m.id}">☎ Call doctor</button>`
+    : `<button class="small primary" data-act="medDone" data-id="${m.id}">Refilled ✓</button><button class="small" data-act="medTodo" data-id="${m.id}" title="Add a to-do to call the pharmacy">☎ To-do</button>`;
+  const edit = full ? `<button class="x" data-act="medEdit" data-id="${m.id}" aria-label="Edit">✎</button><button class="x" data-act="medDel" data-id="${m.id}" aria-label="Delete">✕</button>` : "";
+  return `<div class="med"><span class="who">${esc(m.person || "—")}</span><div class="mn">${esc(m.med)}<small>${sub}</small></div>${badge}${btns}${edit}</div>`;
 }
-function clearMedForm() { medEditId = null; ["#medPerson", "#medName", "#medDue"].forEach(x => $(x).value = ""); $("#medEvery").value = 30; $("#medBtn").textContent = "Add"; }
+function renderParents() {
+  const P = state.parents; P.meds = P.meds || []; P.docs = P.docs || [];
+  const meds = [...P.meds].sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
+  const act = meds.filter(needsAction);
+  $("#medList").innerHTML = act.length ? act.map(m => medRow(m, false)).join("") : `<div class="empty">${meds.length ? "Nothing needs action right now." : "Open Meds & contacts to add the first medication."}</div>`;
+  $("#parentsSum").textContent = act.length ? `${act.length} need action` : (meds.length ? "All set for now" : "");
+  const al = $("#parentsAlert"); al.hidden = !act.length; al.textContent = act.length ? `💊 ${act.length} parent item${act.length === 1 ? "" : "s"} need action` : "";
+  $("#medAll").innerHTML = meds.length ? meds.map(m => medRow(m, true)).join("") : `<div class="empty">Add the first medication and its next refill date.</div>`;
+  const docs = [...P.docs].sort((a, b) => (a.person || "").localeCompare(b.person || "") || (a.name || "").localeCompare(b.name || ""));
+  $("#docList").innerHTML = docs.length ? docs.map(d => {
+    const tel = String(d.phone || "").replace(/[^0-9+]/g, "");
+    return `<div class="doc"><div class="dn">${esc(d.name)} <small>${[d.specialty, d.person].filter(Boolean).map(esc).join(" · ")}</small></div><div class="dl">${tel ? `<a class="btn" href="tel:${esc(tel)}">☎ ${esc(d.phone)}</a>` : ""}${d.address ? `<a class="btn" target="_blank" rel="noopener" href="https://maps.apple.com/?q=${encodeURIComponent(d.address)}">📍 ${esc(d.address)}</a>` : ""}<button class="x" data-act="docEdit" data-id="${d.id}" aria-label="Edit">✎</button><button class="x" data-act="docDel" data-id="${d.id}" aria-label="Delete">✕</button></div>${d.notes ? `<div class="nt">${esc(d.notes)}</div>` : ""}</div>`;
+  }).join("") : `<div class="empty">Add a doctor with their phone number and address.</div>`;
+  $("#tabMeds").classList.toggle("on", panelTab === "meds"); $("#tabDocs").classList.toggle("on", panelTab === "docs");
+  $("#paneMeds").hidden = panelTab !== "meds"; $("#paneDocs").hidden = panelTab !== "docs";
+}
+function clearMedForm() { medEditId = null; ["#medPerson", "#medName", "#medDue", "#medLeft"].forEach(x => $(x).value = ""); $("#medEvery").value = 30; $("#medBtn").textContent = "Add"; }
+function clearDocForm() { docEditId = null; ["#docPerson", "#docName", "#docSpec", "#docPhone", "#docAddr", "#docNotes"].forEach(x => $(x).value = ""); $("#docBtn").textContent = "Add doctor"; }
+
 
 /* ---------- launch tracker ---------- */
 function monthCounts(k = mKey()) { return state.tracker.counts[k] || { contacted: 0, calls: 0, clients: 0 }; }
@@ -907,14 +970,27 @@ const ACT = {
   monthPick: b => { monthSel = b.dataset.d; const d = new Date(monthSel + "T00:00"); if (d.getMonth() !== monthRef.getMonth()) monthRef = new Date(d.getFullYear(), d.getMonth(), 1); renderMonth(); },
   medSave: () => {
     const med = $("#medName").value.trim(); if (!med) { $("#medName").focus(); return; }
-    const rec = { person: $("#medPerson").value.trim(), med, due: $("#medDue").value, every: Math.max(1, parseInt($("#medEvery").value, 10) || 30) };
+    const lv = $("#medLeft").value.trim(), rec = { person: $("#medPerson").value.trim(), med, due: $("#medDue").value, every: Math.max(1, parseInt($("#medEvery").value, 10) || 30), left: lv === "" ? "" : Math.max(0, parseInt(lv, 10) || 0) };
     update("parents", s => { if (medEditId) Object.assign(s.meds.find(x => x.id === medEditId), rec); else s.meds.push({ id: uid(), ...rec }); });
     clearMedForm();
   },
-  medEdit: b => { const m = state.parents.meds.find(x => x.id === b.dataset.id); medEditId = m.id; $("#medPerson").value = m.person; $("#medName").value = m.med; $("#medDue").value = m.due; $("#medEvery").value = m.every || 30; $("#medBtn").textContent = "Save"; $("#medName").focus(); },
-  medDone: b => update("parents", s => { const m = s.meds.find(x => x.id === b.dataset.id); m.due = dKey(addDays(new Date(), m.every || 30)); }),
+  medEdit: b => { const m = state.parents.meds.find(x => x.id === b.dataset.id); medEditId = m.id; $("#medPerson").value = m.person; $("#medName").value = m.med; $("#medDue").value = m.due; $("#medEvery").value = m.every || 30; $("#medLeft").value = hasLeft(m) ? m.left : ""; $("#medBtn").textContent = "Save"; $("#medName").focus(); },
+  medDone: b => update("parents", s => { const m = s.meds.find(x => x.id === b.dataset.id); m.due = dKey(addDays(new Date(), m.every || 30)); if (hasLeft(m) && Number(m.left) > 0) m.left = Number(m.left) - 1; }),
   medDel: b => { const m = state.parents.meds.find(x => x.id === b.dataset.id); if (confirm("Remove " + m.med + "?")) update("parents", s => { s.meds = s.meds.filter(x => x.id !== m.id); }); },
   medTodo: b => { const m = state.parents.meds.find(x => x.id === b.dataset.id); update("todos", s => s.items.push({ id: uid(), text: `Call pharmacy: ${m.person ? m.person + " · " : ""}${m.med} refill`, section: "Parents", due: m.due || "", done: false, created: Date.now() })); },
+  medRxTodo: b => { const m = state.parents.meds.find(x => x.id === b.dataset.id); update("todos", s => s.items.push({ id: uid(), text: `Call doctor: ${m.person ? m.person + " · " : ""}new prescription for ${m.med}`, section: "Parents", due: dKey(), done: false, created: Date.now() })); },
+  parentsOpen: () => { panelTab = "meds"; $("#parentsPanel").hidden = false; document.body.style.overflow = "hidden"; renderParents(); $("#parentsPanel").scrollTop = 0; },
+  parentsClose: () => { $("#parentsPanel").hidden = true; document.body.style.overflow = ""; clearMedForm(); clearDocForm(); },
+  tabMeds: () => { panelTab = "meds"; renderParents(); },
+  tabDocs: () => { panelTab = "docs"; renderParents(); },
+  docSave: () => {
+    const name = $("#docName").value.trim(); if (!name) { $("#docName").focus(); return; }
+    const rec = { person: $("#docPerson").value.trim(), name, specialty: $("#docSpec").value.trim(), phone: $("#docPhone").value.trim(), address: $("#docAddr").value.trim(), notes: $("#docNotes").value.trim() };
+    update("parents", s => { s.docs = s.docs || []; if (docEditId) Object.assign(s.docs.find(x => x.id === docEditId), rec); else s.docs.push({ id: uid(), ...rec }); });
+    clearDocForm();
+  },
+  docEdit: b => { const d = state.parents.docs.find(x => x.id === b.dataset.id); docEditId = d.id; $("#docPerson").value = d.person || ""; $("#docName").value = d.name || ""; $("#docSpec").value = d.specialty || ""; $("#docPhone").value = d.phone || ""; $("#docAddr").value = d.address || ""; $("#docNotes").value = d.notes || ""; $("#docBtn").textContent = "Save"; $("#docName").focus(); },
+  docDel: b => { const d = state.parents.docs.find(x => x.id === b.dataset.id); if (confirm("Remove " + d.name + "?")) update("parents", s => { s.docs = s.docs.filter(x => x.id !== d.id); }); },
   quoteNew: () => { let i; do { i = Math.floor(Math.random() * QUOTES.length); } while (i === quoteIdx && QUOTES.length > 1); quoteIdx = i; renderQuote(); },
   refresh: () => { loadCalendars(); loadWeather(); importInbox(); },
   signOut: async () => { if (DEMO) return; await fb.signOut(auth); },
@@ -930,8 +1006,9 @@ document.addEventListener("change", e => {
   else if (t.id === "goalClients") update("tracker", s => { s.goalClients = num(t.value) || 10; });
 });
 document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("#parentsPanel").hidden) ACT.parentsClose();
   if (e.key === "Enter" && !e.shiftKey) {
-    const map = { todoText: "todoAdd", top3Text: "top3Add", stepText: "stepAdd", mLabel: "macroAdd", medName: "medSave" };
+    const map = { todoText: "todoAdd", top3Text: "top3Add", stepText: "stepAdd", mLabel: "macroAdd", medName: "medSave", docName: "docSave" };
     if (map[e.target.id]) { e.preventDefault(); ACT[map[e.target.id]](); }
   }
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target.id === "dumpText") ACT.dumpAdd();
