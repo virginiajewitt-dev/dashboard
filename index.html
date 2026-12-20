@@ -42,6 +42,8 @@ button:active{transform:scale(.97)}
 .dot.off{background:#9aa39c}.dot.busy{background:var(--gold)}
 .jump{display:flex;gap:8px;overflow-x:auto;padding:calc(env(safe-area-inset-top) + 8px) 0 14px;margin-top:calc(-1 * env(safe-area-inset-top));scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
 .jump a{white-space:nowrap;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);padding:8px 14px;border-radius:99px;font-size:14px;font-weight:600}
+#today{scroll-margin-top:calc(70px + env(safe-area-inset-top))}
+.split{align-items:start}
 section{margin:0 0 26px;scroll-margin-top:calc(70px + env(safe-area-inset-top))}
 .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 12px;flex-wrap:wrap}
 .sec-head h2{font-size:26px}
@@ -172,11 +174,14 @@ section>.card:nth-of-type(odd){--pc:var(--accent2)}
 .due.over{background:var(--danger);color:#fff}.due.today{background:var(--gold);color:#1a1a1a}
 .star{background:transparent;color:var(--gold);min-height:34px;padding:0 6px;font-size:18px}
 .star.on{background:var(--gold);color:#fff;border-radius:10px}
+.t3btn{background:transparent;border:1px solid var(--gold);color:var(--ink);white-space:nowrap}
+.t3btn.out{background:var(--gold);color:#1a1a1a;border-color:var(--gold)}
+.swap{display:block;width:100%;text-align:left;margin:8px 0;min-height:52px;padding:10px 14px;overflow-wrap:anywhere}
 .mv{background:transparent;min-height:34px;min-width:30px;padding:0 4px;font-size:15px;color:var(--accent)}
 .mv[disabled]{opacity:.25}
 .todo .num{font:italic 20px Georgia,serif;color:var(--accent2);width:18px}
 .tg.t3g{background:var(--soft);border-radius:14px;padding:8px 10px;margin-bottom:16px}
-.todo .mv,.todo .star,.todo .x{flex:0 0 auto}
+.todo .mv,.todo .star,.todo .x,.todo .t3btn{flex:0 0 auto}
 .dump-item{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .dump-item span{flex:1;overflow-wrap:anywhere}
 .counter{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -300,32 +305,29 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
   </nav>
 
   <section id="todos">
-    <div class="sec-head"><h2>To-do</h2><span class="muted tiny">Tap ☆ to add up to 3 to your Top 3.</span></div>
-    <div class="card">
-      <div id="top3List"></div>
-      <div class="todo-add">
-        <input id="todoText" type="text" placeholder="What needs doing?" maxlength="160">
-        <select id="todoSection" aria-label="Section"></select>
-        <input id="todoDue" type="date" aria-label="Due date (optional)">
-        <button class="primary" data-act="todoAdd">Add</button>
-      </div>
-      <div class="row" style="margin:10px 0"><button class="primary" data-act="startHere">▶ Start here (pick one for me)</button></div>
-      <div id="attn" class="attn" hidden></div>
-      <div class="chips" id="todoFilters"></div>
-      <div id="todoList"></div>
-    </div>
-  </section>
-
-  <section id="today">
-    <div class="grid hero">
+    <div class="grid two split">
       <div class="card">
-        <span class="eyebrow">Today's schedule</span>
-        <div class="legend" id="legend"></div>
-        <div id="todayList"><div class="empty">Loading calendars…</div></div>
-        <span class="eyebrow" style="margin-top:14px">Coming up · next 3 days</span>
-        <div id="comingUp"></div>
+        <div class="sec-head" style="margin:0 0 10px"><h2>To-do</h2><span class="muted tiny">Tap “☆ Top 3” to promote one.</span></div>
+        <div id="top3List"></div>
+        <div class="todo-add">
+          <input id="todoText" type="text" placeholder="What needs doing?" maxlength="160">
+          <select id="todoSection" aria-label="Section"></select>
+          <input id="todoDue" type="date" aria-label="Due date (optional)">
+          <button class="primary" data-act="todoAdd">Add</button>
+        </div>
+        <div class="row" style="margin:10px 0"><button class="primary" data-act="startHere">▶ Start here (pick one for me)</button></div>
+        <div id="attn" class="attn" hidden></div>
+        <div class="chips" id="todoFilters"></div>
+        <div id="todoList"></div>
       </div>
-      <div class="stack">
+      <div class="stack" id="today">
+        <div class="card">
+          <span class="eyebrow">Today's schedule</span>
+          <div class="legend" id="legend"></div>
+          <div id="todayList"><div class="empty">Loading calendars…</div></div>
+          <span class="eyebrow" style="margin-top:14px">Coming up · next 3 days</span>
+          <div id="comingUp"></div>
+        </div>
         <div class="card"><span class="eyebrow">Weather · Shreveport</span><div id="weather"><div class="empty">Loading…</div></div></div>
       </div>
     </div>
@@ -895,7 +897,7 @@ const t3Done = i => { const t = t3Todo(i); return t ? !!t.done : !!i.done; };
 const t3Text = i => { const t = t3Todo(i); return t ? t.text : i.text; };
 const mvBtns = (act, id, n, len) => `<button class="mv" data-act="${act}" data-id="${id}" data-d="-1" aria-label="Move up" ${n === 0 ? "disabled" : ""}>▲</button><button class="mv" data-act="${act}" data-id="${id}" data-d="1" aria-label="Move down" ${n === len - 1 ? "disabled" : ""}>▼</button>`;
 const inT3 = id => state.top3.items.some(x => x.todoId === id);
-const todoRow = (i, pre = "", arrows = "") => { const d = dueInfo(i.due); return `<div class="todo ${i.done ? "done" : ""}">${pre}<button class="chk" data-act="todoToggle" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">✓</button><div class="tt">${esc(i.text)}${d && !i.done ? `<span class="due ${d.cls}">${esc(d.lbl)}</span>` : ""}</div>${i.done ? "" : `<button class="x" data-act="focusTodo" data-id="${i.id}" title="Start here" aria-label="Start here">▶</button>${arrows}<button class="star ${inT3(i.id) ? "on" : ""}" data-act="todoStar" data-id="${i.id}" title="${inT3(i.id) ? "Remove from Top 3" : "Add to Top 3"}" aria-label="Top 3">${inT3(i.id) ? "★" : "☆"}</button><button class="x" data-act="todoEdit" data-id="${i.id}" aria-label="Edit">✎</button>`}<button class="x" data-act="todoDel" data-id="${i.id}" aria-label="Delete">✕</button></div>`; };
+const todoRow = (i, pre = "", arrows = "") => { const d = dueInfo(i.due); return `<div class="todo ${i.done ? "done" : ""}">${pre}<button class="chk" data-act="todoToggle" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">✓</button><div class="tt">${esc(i.text)}${d && !i.done ? `<span class="due ${d.cls}">${esc(d.lbl)}</span>` : ""}</div>${i.done ? "" : `<button class="x" data-act="focusTodo" data-id="${i.id}" title="Start here" aria-label="Start here">▶</button>${arrows}<button class="small t3btn ${inT3(i.id) ? "out" : ""}" data-act="todoStar" data-id="${i.id}">${inT3(i.id) ? "↓ To list" : "☆ Top 3"}</button><button class="x" data-act="todoEdit" data-id="${i.id}" aria-label="Edit">✎</button>`}<button class="x" data-act="todoDel" data-id="${i.id}" aria-label="Delete">✕</button></div>`; };
 function renderTop3() {
   const it = state.top3.items;
   const rows = it.map((x, n) => {
@@ -903,10 +905,11 @@ function renderTop3() {
     if (t) return todoRow(t, `<span class="num">${n + 1}</span>`, mv);
     return `<div class="todo ${x.done ? "done" : ""}"><span class="num">${n + 1}</span><button class="chk" data-act="top3Toggle" data-id="${x.id}" aria-pressed="${!!x.done}" aria-label="Done">✓</button><div class="tt">${esc(x.text)}</div>${mv}<button class="x" data-act="top3Del" data-id="${x.id}" aria-label="Remove from Top 3">✕</button></div>`;
   }).join("");
-  $("#top3List").innerHTML = `<div class="tg t3g"><h3>Top 3 today <span>${it.length} of 3</span></h3>${rows || `<div class="empty">Tap ☆ on any to-do below to put it here. ▲ ▼ sets the order.</div>`}</div>`;
+  $("#top3List").innerHTML = `<div class="tg t3g"><h3>Top 3 today <span>${t3Open().length} of 3</span></h3>${rows || `<div class="empty">Tap “☆ Top 3” on any to-do below to put it here. ▲ ▼ sets the order, “↓ To list” sends one back.</div>`}</div>`;
 }
+const t3Open = () => state.top3.items.filter(x => !t3Done(x));
 function addTop3(text, todoId) {
-  if (state.top3.items.length >= 3) { showErr("Your Top 3 is full. Tap a ★ to remove one first."); return false; }
+  if (t3Open().length >= 3) return false;
   update("top3", s => s.items.push({ id: uid(), text, done: false, todoId: todoId || null })); return true;
 }
 
@@ -1114,7 +1117,14 @@ const ACT = {
   },
   todoToggle: b => { const i = state.todos.items.find(x => x.id === b.dataset.id), nowDone = !i.done, text = i.text; update("todos", s => { s.items.find(x => x.id === b.dataset.id).done = nowDone; }); if (nowDone) { winAdd(text); celebrate(true); } else winRemove(text); },
   todoDel: b => update("todos", s => { s.items = s.items.filter(x => x.id !== b.dataset.id); }),
-  todoStar: b => { const i = state.todos.items.find(x => x.id === b.dataset.id), ex = state.top3.items.find(x => x.todoId === i.id); if (ex) update("top3", s => { s.items = s.items.filter(x => x.todoId !== i.id); }); else addTop3(i.text, i.id); },
+  todoStar: b => {
+    const i = state.todos.items.find(x => x.id === b.dataset.id); if (!i) return;
+    if (state.top3.items.some(x => x.todoId === i.id)) { update("top3", s => { s.items = s.items.filter(x => x.todoId !== i.id); }); return; }
+    if (addTop3(i.text, i.id)) return;
+    const cur = t3Open();
+    openSheet("Swap into your Top 3", `<div class="card"><span class="eyebrow">Your Top 3 is full</span><div style="font-size:18px;margin:6px 0 10px"><b>${esc(i.text)}</b> goes in. Which one goes back to the to-do list?</div>${cur.map((x, n) => `<button class="swap" data-act="t3Swap" data-out="${x.id}" data-in="${i.id}"><b>${state.top3.items.indexOf(x) + 1}.</b> ${esc(t3Text(x))}</button>`).join("")}<div class="btns"><button class="ghost" data-act="sheetClose">Cancel</button></div></div>`);
+  },
+  t3Swap: b => { const i = state.todos.items.find(x => x.id === b.dataset.in); if (!i) return; update("top3", s => { const k = s.items.findIndex(x => x.id === b.dataset.out); if (k >= 0) s.items[k] = { id: uid(), text: i.text, done: false, todoId: i.id }; }); closeSheet(); },
   todoMove: b => { const ex = state.top3.items.find(x => x.todoId === b.dataset.id); if (ex) update("top3", s => { const a = s.items, i = a.findIndex(x => x.id === ex.id), j = i + Number(b.dataset.d); if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; }); },
   todoEdit: b => { const i = state.todos.items.find(x => x.id === b.dataset.id); if (!i) return;
     const secs = SECTIONS.concat([...new Set(state.todos.items.map(x => x.section))].filter(x => !SECTIONS.includes(x)));
