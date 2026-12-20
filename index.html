@@ -23,6 +23,9 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:500;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;font-size:16px;outline:none}
 textarea{resize:vertical;min-height:90px}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;text-align:left;display:block}
+input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
+.grid>*,.row>*,[class*=-in]>*,[class^=add]>*{min-width:0}
 input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;background:var(--soft);color:var(--ink);font-weight:600}
 button:active{transform:scale(.97)}
@@ -118,8 +121,10 @@ section>.card:nth-of-type(odd){--pc:var(--accent2)}
 @media(max-width:900px){.med-add{grid-template-columns:1fr 1fr}.med-add #medName,.med-add button{grid-column:1/-1}}
 .panel{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
 .panel[hidden]{display:none}
-.panel-in{max-width:900px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-.panel-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 0 10px;z-index:2;border-bottom:1px solid var(--line)}
+.panel-fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;min-height:50px;padding:0 22px;border-radius:99px;box-shadow:0 8px 24px #0004;font-size:16px}
+.panel[hidden] .panel-fab{display:none}
+.panel-in{max-width:900px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.panel-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:calc(env(safe-area-inset-top) + 28px) 0 10px;z-index:2;border-bottom:1px solid var(--line)}
 .panel-top h2{margin:0;flex:1}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
 .tabs button{flex:1}
@@ -484,6 +489,7 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
       <div class="panel-top"><h2 id="sheetTitle"></h2><button class="primary" data-act="sheetClose">Close ✕</button></div>
       <div id="sheetBody"></div>
     </div>
+    <button class="primary panel-fab" data-act="sheetClose" aria-label="Close">Close ✕</button>
   </div>
 
   <div class="panel" id="parentsPanel" hidden role="dialog" aria-label="Parents meds and contacts">
@@ -516,6 +522,7 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
         <div id="docList"></div>
       </div>
     </div>
+    <button class="primary panel-fab" data-act="parentsClose" aria-label="Close">Close ✕</button>
   </div>
 
 <script src="ics.js"></script>
