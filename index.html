@@ -118,8 +118,8 @@ section>.card:nth-of-type(odd){--pc:var(--accent2)}
 @media(max-width:900px){.med-add{grid-template-columns:1fr 1fr}.med-add #medName,.med-add button{grid-column:1/-1}}
 .panel{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
 .panel[hidden]{display:none}
-.panel-in{max-width:900px;margin:0 auto;padding:16px 16px 60px}
-.panel-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}
+.panel-in{max-width:900px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.panel-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 0 10px;z-index:2;border-bottom:1px solid var(--line)}
 .panel-top h2{margin:0;flex:1}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
 .tabs button{flex:1}
