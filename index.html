@@ -42,7 +42,12 @@ button:active{transform:scale(.97)}
 section{margin:0 0 26px;scroll-margin-top:60px}
 .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 12px;flex-wrap:wrap}
 .sec-head h2{font-size:26px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+.card{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--pc,var(--accent));border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+.grid>.card:nth-child(4n+1){--pc:var(--accent2)}.grid>.card:nth-child(4n+2){--pc:var(--accent)}.grid>.card:nth-child(4n+3){--pc:var(--gold)}.grid>.card:nth-child(4n+4){--pc:var(--accent)}
+section>.card:nth-of-type(odd){--pc:var(--accent2)}
+.card .eyebrow{color:var(--pc,var(--accent))}
+.sec-head h2{border-left:5px solid var(--sc,var(--accent));padding-left:10px}
+#today{--sc:var(--accent2)}#day,#todos{--sc:var(--accent)}#parents{--sc:var(--gold)}#home{--sc:var(--accent2)}#habits{--sc:var(--accent)}#month{--sc:var(--gold)}#dump{--sc:var(--accent2)}#followups{--sc:var(--accent)}#goals{--sc:var(--gold)}
 .card h3{font-size:20px;margin-bottom:10px}
 .card .eyebrow{display:block;margin-bottom:6px}
 .grid{display:grid;gap:16px}
@@ -82,6 +87,9 @@ section{margin:0 0 26px;scroll-margin-top:60px}
 .big{font:500 34px Georgia,serif;line-height:1.1}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .btns button{flex:1;min-width:110px}
+.rings{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.rings svg{width:150px;height:150px;flex:none}.rings .trk{fill:none;stroke:var(--soft);stroke-width:11}.rings .arc{fill:none;stroke-width:11;stroke-linecap:round;transition:stroke-dasharray .6s ease}
+.rl{display:grid;gap:10px;flex:1;min-width:200px}.rl div{display:flex;align-items:baseline;gap:8px}.rl i{width:12px;height:12px;border-radius:50%;flex:none;align-self:center}.rl b{font:500 22px Georgia,serif}.rl small{color:var(--muted)}
 .macro-tot{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
 .mt{background:var(--soft);border-radius:10px;padding:8px;text-align:center}
 .mt b{display:block;font-size:19px}.mt small{color:var(--muted);font-size:12px}
@@ -274,7 +282,6 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
   <div class="quote" id="quote"><div class="q-text" id="qText"></div><div class="q-meta"><b id="qAuth"></b><span class="q-tag" id="qTag"></span></div><button class="ghost small" data-act="quoteNew" aria-label="Show another quote">↻ Another</button></div>
   <a class="pill-alert" id="parentsAlert" href="#parents" hidden></a>
   <a class="pill-alert" id="inboxAlert" href="#todos" hidden></a>
-  <a class="pill-alert" id="billsAlert" href="#home" hidden></a>
   <button class="pill-alert" id="sundayAlert" data-act="openReset" hidden style="border:0;cursor:pointer;min-height:0">🗓 Sunday reset is ready</button>
   <nav class="jump">
     <a href="#today">Today</a><a href="#day">Wins</a><a href="#todos">To-do</a><a href="#parents">Parents</a><a href="#home">Home</a><a href="#habits">Habits</a><a href="#month">Month</a>
@@ -359,11 +366,6 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
         <div class="add3"><input id="cdLabel" type="text" placeholder="What are you counting down to?" maxlength="60"><input id="cdDate" type="date" aria-label="Date"><button class="primary" data-act="cdAdd">Add</button></div>
         <div id="cdList"></div>
       </div>
-      <div class="card">
-        <span class="eyebrow">Bills due</span>
-        <div class="add4"><input id="billName" type="text" placeholder="Bill" maxlength="60"><input id="billDue" type="date" aria-label="Next due date"><select id="billRep" aria-label="Repeats"><option value="monthly">Monthly</option><option value="biweekly">Every 2 weeks</option><option value="weekly">Weekly</option><option value="once">One time</option></select><input id="billAmt" type="number" inputmode="decimal" placeholder="Amount" min="0"><button class="primary" data-act="billAdd">Add</button></div>
-        <div id="billList"></div>
-      </div>
     </div>
   </section>
 
@@ -396,12 +398,24 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
           <div class="macro-in"><div><label>Protein</label><input data-mg="p" type="number" inputmode="decimal"></div><div><label>Carbs</label><input data-mg="c" type="number" inputmode="decimal"></div><div><label>Fat</label><input data-mg="f" type="number" inputmode="decimal"></div><div><label>Calories</label><input data-mg="cal" type="number" inputmode="decimal"></div></div>
         </details>
       </div>
-      <div class="card">
-        <span class="eyebrow">Workout</span>
-        <div class="big" id="workBig">Not yet</div>
-        <div class="tiny muted" id="workStreak"></div>
-        <div class="btns"><button id="workBtn" class="primary" data-act="workout">Mark workout done</button></div>
-        <input id="workNote" type="text" placeholder="What did you do? (optional)" maxlength="140">
+      <div class="card" id="rings">
+        <span class="eyebrow">Activity rings</span>
+        <div class="rings">
+          <svg viewBox="0 0 120 120" role="img" aria-label="Activity rings">
+            <g transform="rotate(-90 60 60)">
+              <circle class="trk" cx="60" cy="60" r="52"/><circle class="arc" id="arcMove" cx="60" cy="60" r="52" stroke="#e0407a" stroke-dasharray="0 999"/>
+              <circle class="trk" cx="60" cy="60" r="39"/><circle class="arc" id="arcEx" cx="60" cy="60" r="39" stroke="#8bc34a" stroke-dasharray="0 999"/>
+              <circle class="trk" cx="60" cy="60" r="26"/><circle class="arc" id="arcStand" cx="60" cy="60" r="26" stroke="#29b6c8" stroke-dasharray="0 999"/>
+            </g>
+          </svg>
+          <div class="rl" id="ringLegend"></div>
+        </div>
+        <div id="workStreak" class="tiny" style="margin-top:8px;font-weight:600"></div>
+        <div class="tiny muted" id="ringSync" style="margin-top:8px"></div>
+        <details style="margin-top:8px"><summary class="tiny muted" style="cursor:pointer">Ring goals</summary>
+          <div class="macro-in"><div><label>Move kcal</label><input data-rg="move" type="number" inputmode="decimal"></div><div><label>Exercise min</label><input data-rg="ex" type="number" inputmode="decimal"></div><div><label>Stand hrs</label><input data-rg="stand" type="number" inputmode="decimal"></div><div><label>Workout at (min)</label><input data-rg="workoutMin" type="number" inputmode="decimal"></div></div>
+          <div class="tiny muted">"Workout at" is how many exercise minutes mark today's workout done on its own. You can still undo it.</div>
+        </details>
       </div>
     </div>
   </section>
@@ -563,7 +577,7 @@ const DEFAULTS = {
   goals: () => clone(DEFAULT_GOALS),
   parents: () => ({ meds: [], docs: [] }),
   home: () => ({ dinner: { date: "", text: "" }, grocery: [], countdowns: [], bills: [], follow: [], presets: [], workoutDays: [], energy: {}, wins: { date: "", items: [] }, doneLog: {}, dayClosed: "", resetSeen: "" }),
-  settings: () => ({ theme: "sage", layout: "timeline", waterGoal: 100, macroGoals: { p: "", c: "", f: "", cal: "" } })
+  settings: () => ({ theme: "sage", layout: "timeline", waterGoal: 100, macroGoals: { p: "", c: "", f: "", cal: "" }, ringGoals: { move: 600, ex: 60, stand: 12, workoutMin: 30 } })
 };
 const DEF_HABITS = () => ({ water: [], macros: [], workout: { done: false, note: "" }, health: null });
 const PATH = { todos: ["dashboard", "todos"], dump: ["dashboard", "dump"], top3: ["dashboard", "top3"], tracker: ["dashboard", "tracker"], goals: ["dashboard", "goals"], parents: ["dashboard", "parents"], home: ["dashboard", "home"], settings: ["dashboard", "settings"] };
@@ -890,11 +904,24 @@ function renderHabits() {
   $("#macroTot").innerHTML = [["Protein", "p", "g"], ["Carbs", "c", "g"], ["Fat", "f", "g"], ["Calories", "cal", ""]].map(([n, k, u]) => `<div class="mt"><b>${Math.round(T[k])}${u}</b><small>${n}${g[k] ? " / " + g[k] : ""}</small></div>`).join("");
   $("#macroList").innerHTML = h.macros.map(m => `<div class="entry"><span>${esc(m.label || "Meal")} · P${num(m.p)} C${num(m.c)} F${num(m.f)} · ${Math.round(num(m.cal))} cal</span><button class="x" data-act="macroDel" data-id="${m.id}" aria-label="Remove">✕</button></div>`).join("");
   $$("[data-mg]").forEach(i => { if (document.activeElement !== i) i.value = g[i.dataset.mg] ?? ""; });
-  $("#workBig").textContent = h.workout.done ? "Done ✓" : "Not yet";
-  $("#workBtn").textContent = h.workout.done ? "Undo" : "Mark workout done";
-  if (document.activeElement !== $("#workNote")) $("#workNote").value = h.workout.note || "";
   const si = streakInfo(); $("#workStreak").textContent = `${si.wk} workout${si.wk === 1 ? "" : "s"} this week` + (si.streak >= 2 ? ` · 🔥 ${si.streak} days in a row` : "");
+  renderRings();
   renderWins();
+}
+
+/* ---------- activity rings (Apple Watch via Apple Health) ---------- */
+const RING_DEF = { move: 600, ex: 60, stand: 12, workoutMin: 30 };
+const ringGoals = () => Object.assign({}, RING_DEF, state.settings.ringGoals || {});
+function renderRings() {
+  const h = state.habits.health, g = ringGoals(), v = { move: h ? num(h.move) : 0, ex: h ? num(h.ex) : 0, stand: h ? num(h.stand) : 0 };
+  [["arcMove", "move", 52], ["arcEx", "ex", 39], ["arcStand", "stand", 26]].forEach(([id, k, r]) => {
+    const C = 2 * Math.PI * r, p = Math.max(0, Math.min(1, v[k] / (g[k] || 1)));
+    $("#" + id).setAttribute("stroke-dasharray", `${(p * C).toFixed(1)} ${C.toFixed(1)}`);
+  });
+  const row = (col, name, k, unit) => `<div><i style="background:${col}"></i><b>${Math.round(v[k])}</b><small>/ ${Math.round(g[k])} ${unit} ${name}${v[k] >= g[k] ? " ✓" : ""}</small></div>`;
+  $("#ringLegend").innerHTML = row("#e0407a", "Move", "move", "kcal") + row("#8bc34a", "Exercise", "ex", "min") + row("#29b6c8", "Stand", "stand", "hrs");
+  $("#ringSync").textContent = h && h.move != null ? "From your Apple Watch via Apple Health · updated " + fmtTime(h.at) : "Waiting for your next Health Sync from your iPhone.";
+  $$("[data-rg]").forEach(i => { if (document.activeElement !== i) i.value = g[i.dataset.rg]; });
 }
 
 /* ---------- to-dos ---------- */
@@ -1056,7 +1083,7 @@ const ACT = {
     ["#mP", "#mC", "#mF", "#mCal", "#mLabel"].forEach(s => $(s).value = ""); persistHabits(); renderHabits();
   },
   macroDel: b => { state.habits.macros = state.habits.macros.filter(m => m.id !== b.dataset.id); persistHabits(); renderHabits(); },
-  workout: () => { const w = state.habits.workout; w.done = !w.done; persistHabits(); homeUpd(h => { h.workoutDays = h.workoutDays || []; const k = dKey(), i = h.workoutDays.indexOf(k); if (w.done && i < 0) h.workoutDays.push(k); if (!w.done && i >= 0) h.workoutDays.splice(i, 1); h.workoutDays = h.workoutDays.slice(-120); }); if (w.done) celebrate(true); },
+  workout: () => { const w = state.habits.workout; w.done = !w.done; w.noAuto = !w.done; persistHabits(); homeUpd(h => { h.workoutDays = h.workoutDays || []; const k = dKey(), i = h.workoutDays.indexOf(k); if (w.done && i < 0) h.workoutDays.push(k); if (!w.done && i >= 0) h.workoutDays.splice(i, 1); h.workoutDays = h.workoutDays.slice(-120); }); if (w.done) celebrate(true); },
   top3Add: () => { const t = $("#top3Text").value.trim(); if (t && addTop3(t)) $("#top3Text").value = ""; },
   top3Toggle: b => { const it = state.top3.items.find(i => i.id === b.dataset.id); update("top3", s => { it.done = !it.done; }); if (it.done) winAdd(it.text); else winRemove(it.text); if (it.todoId) { const td = state.todos.items.find(x => x.id === it.todoId); if (td) update("todos", () => { td.done = it.done; }); } },
   top3Del: b => update("top3", s => { s.items = s.items.filter(i => i.id !== b.dataset.id); }),
@@ -1160,6 +1187,7 @@ document.addEventListener("change", e => {
   const t = e.target;
   if (t.id === "themeSel") update("settings", s => { s.theme = t.value; });
   else if (t.id === "waterGoal") update("settings", s => { s.waterGoal = num(t.value) || 100; });
+  else if (t.dataset.rg) update("settings", s => { s.ringGoals = Object.assign({}, RING_DEF, s.ringGoals, { [t.dataset.rg]: num(t.value) || RING_DEF[t.dataset.rg] }); });
   else if (t.dataset.mg) update("settings", s => { s.macroGoals = Object.assign({}, s.macroGoals, { [t.dataset.mg]: t.value }); });
   else if (t.id === "workNote") { state.habits.workout.note = t.value; persistHabits(); }
   else if (t.id === "goalClients") update("tracker", s => { s.goalClients = num(t.value) || 10; });
@@ -1200,6 +1228,7 @@ function habitWins() {
   if (h.workout.done) out.push("Worked out 💪");
   if (h.macros.length) out.push(`Logged ${h.macros.length} meal${h.macros.length === 1 ? "" : "s"}`);
   if (h.health && h.health.cal > 0) out.push("Meals synced from MyFitnessPal");
+  if (h.health && h.health.move != null) { const g = ringGoals(), m = num(h.health.move) >= g.move, e = num(h.health.ex) >= g.ex, st = num(h.health.stand) >= g.stand; if (m && e && st) out.push("Closed all three rings 🎯"); else { if (m) out.push("Closed your Move ring"); if (e) out.push("Closed your Exercise ring"); if (st) out.push("Closed your Stand ring"); } }
   if ((state.home.energy || {})[dKey()]) out.push("Checked in on your energy");
   return out;
 }
@@ -1278,7 +1307,7 @@ function renderAttention() {
 function renderHome() {
   state.home.grocery = state.home.grocery || []; ["countdowns", "bills", "follow", "presets", "workoutDays"].forEach(k => state.home[k] = state.home[k] || []);
   state.home.energy = state.home.energy || {}; state.home.doneLog = state.home.doneLog || {};
-  renderEnergy(); renderDinner(); renderGro(); renderCd(); renderBills(); renderFollow(); renderPresets(); renderAttention(); renderHabits();
+  renderEnergy(); renderDinner(); renderGro(); renderCd(); renderFollow(); renderPresets(); renderAttention(); renderHabits();
   const sa = $("#sundayAlert"); sa.hidden = !(new Date().getDay() === 0 && state.home.resetSeen !== dKey());
 }
 
@@ -1297,9 +1326,10 @@ async function importHealth() {
     const d = (await r.json()).data; if (!d || d.date !== day || day !== habitsDay) return;
     const h = state.habits, old = h.health || {};
     if (d.at <= (old.at || 0)) return;                          // nothing newer
-    h.health = { cal: d.kcal, p: d.protein, c: d.carbs, f: d.fat, at: d.at };
+    h.health = { cal: d.kcal, p: d.protein, c: d.carbs, f: d.fat, move: d.move || 0, ex: d.minutes || 0, stand: d.stand || 0, at: d.at };
     let newWorkout = false;
-    if (d.workouts > 0 && !h.workout.done) { h.workout.done = true; newWorkout = true; if (!h.workout.note) h.workout.note = "Apple Watch: " + (d.type || "workout") + (d.minutes ? " · " + d.minutes + " min" : ""); }
+    const wMin = ringGoals().workoutMin;
+    if ((d.workouts > 0 || (wMin > 0 && d.minutes >= wMin)) && !h.workout.done && !h.workout.noAuto) { h.workout.done = true; newWorkout = true; if (!h.workout.note) h.workout.note = d.type ? "Apple Watch: " + d.type + (d.minutes ? " · " + d.minutes + " min" : "") : "Apple Watch: " + d.minutes + " exercise min"; }
     persistHabits(); renderHabits();
     if (newWorkout) homeUpd(x => { x.workoutDays = x.workoutDays || []; if (!x.workoutDays.includes(day)) x.workoutDays.push(day); x.workoutDays = x.workoutDays.slice(-120); });
   } catch (e) { /* quiet: it will try again in a few minutes */ }
