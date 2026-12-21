@@ -42,7 +42,6 @@ button:active{transform:scale(.97)}
 .dot.off{background:#9aa39c}.dot.busy{background:var(--gold)}
 .jump{display:flex;gap:8px;overflow-x:auto;padding:calc(env(safe-area-inset-top) + 8px) 0 14px;margin-top:calc(-1 * env(safe-area-inset-top));scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
 .jump a{white-space:nowrap;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);padding:8px 14px;border-radius:99px;font-size:14px;font-weight:600}
-#today{scroll-margin-top:calc(70px + env(safe-area-inset-top))}
 .split{align-items:start}
 section{margin:0 0 26px;scroll-margin-top:calc(70px + env(safe-area-inset-top))}
 .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 12px;flex-wrap:wrap}
@@ -300,36 +299,37 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
   <a class="pill-alert" id="inboxAlert" href="#todos" hidden></a>
   <button class="pill-alert" id="sundayAlert" data-act="openReset" hidden style="border:0;cursor:pointer;min-height:0">🗓 Sunday reset is ready</button>
   <nav class="jump">
-    <a href="#todos">To-do</a><a href="#today">Today</a><a href="#day">Wins</a><a href="#parents">Parents</a><a href="#home">Home</a><a href="#habits">Habits</a><a href="#month">Month</a>
+    <a href="#today">Today</a><a href="#todos">To-do</a><a href="#day">Wins</a><a href="#parents">Parents</a><a href="#home">Home</a><a href="#habits">Habits</a><a href="#month">Month</a>
     <a href="#dump">Brain dump</a><a href="#launch">Launch</a><a href="#followups">Follow-ups</a><a href="#goals">Goals</a>
   </nav>
 
-  <section id="todos">
+  <section id="today">
     <div class="grid two split">
       <div class="card">
-        <div class="sec-head" style="margin:0 0 10px"><h2>To-do</h2><span class="muted tiny">Tap “☆ Top 3” to promote one.</span></div>
-        <div id="top3List"></div>
-        <div class="todo-add">
-          <input id="todoText" type="text" placeholder="What needs doing?" maxlength="160">
-          <select id="todoSection" aria-label="Section"></select>
-          <input id="todoDue" type="date" aria-label="Due date (optional)">
-          <button class="primary" data-act="todoAdd">Add</button>
-        </div>
-        <div class="row" style="margin:10px 0"><button class="primary" data-act="startHere">▶ Start here (pick one for me)</button></div>
-        <div id="attn" class="attn" hidden></div>
-        <div class="chips" id="todoFilters"></div>
-        <div id="todoList"></div>
+        <span class="eyebrow">Today's schedule</span>
+        <div class="legend" id="legend"></div>
+        <div id="todayList"><div class="empty">Loading calendars…</div></div>
+        <span class="eyebrow" style="margin-top:14px">Coming up · next 3 days</span>
+        <div id="comingUp"></div>
       </div>
-      <div class="stack" id="today">
-        <div class="card">
-          <span class="eyebrow">Today's schedule</span>
-          <div class="legend" id="legend"></div>
-          <div id="todayList"><div class="empty">Loading calendars…</div></div>
-          <span class="eyebrow" style="margin-top:14px">Coming up · next 3 days</span>
-          <div id="comingUp"></div>
-        </div>
-        <div class="card"><span class="eyebrow">Weather · Shreveport</span><div id="weather"><div class="empty">Loading…</div></div></div>
+      <div class="card"><span class="eyebrow">Weather · Shreveport</span><div id="weather"><div class="empty">Loading…</div></div></div>
+    </div>
+  </section>
+
+  <section id="todos">
+    <div class="card">
+      <div class="sec-head" style="margin:0 0 10px"><h2>To-do</h2><span class="muted tiny">Tap “☆ Top 3” to promote one.</span></div>
+      <div id="top3List"></div>
+      <div class="todo-add">
+        <input id="todoText" type="text" placeholder="What needs doing?" maxlength="160">
+        <select id="todoSection" aria-label="Section"></select>
+        <input id="todoDue" type="date" aria-label="Due date (optional)">
+        <button class="primary" data-act="todoAdd">Add</button>
       </div>
+      <div class="row" style="margin:10px 0"><button class="primary" data-act="startHere">▶ Start here (pick one for me)</button></div>
+      <div id="attn" class="attn" hidden></div>
+      <div class="chips" id="todoFilters"></div>
+      <div id="todoList"></div>
     </div>
   </section>
 
