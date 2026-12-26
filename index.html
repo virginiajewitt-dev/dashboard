@@ -116,6 +116,13 @@ section>.card:nth-of-type(odd){--pc:var(--accent2)}
 .q-meta b{font-weight:700;letter-spacing:.02em}
 .q-tag{font:700 11px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:var(--soft);color:var(--accent);padding:3px 10px;border-radius:99px}
 .quote button{grid-row:1/3;grid-column:2}
+.astro{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--accent2);border-radius:16px;padding:12px 18px;margin:-6px 0 14px;box-shadow:var(--shadow)}
+.astro .a-moon{grid-column:1;font-size:13px;color:var(--muted);letter-spacing:.02em}
+.astro .a-head{grid-column:1;font:italic 20px Georgia,serif;color:var(--ink)}
+.astro .a-text{grid-column:1;font-size:15px;color:var(--ink)}
+.astro .a-nudge{grid-column:1;font-size:14px;color:var(--accent2);font-weight:600}
+.astro .a-btns{grid-row:1/5;grid-column:2;display:flex;flex-direction:column;gap:6px}
+@media(max-width:560px){.astro{grid-template-columns:1fr}.astro .a-btns{grid-row:auto;grid-column:1;flex-direction:row;flex-wrap:wrap}}
 @media(max-width:560px){.quote{grid-template-columns:1fr}.quote button{grid-row:auto;grid-column:1;justify-self:start}}
 .pill-alert{display:inline-block;margin:0 0 12px;padding:8px 16px;border-radius:99px;background:var(--gold);color:#1a1a1a;font-weight:700;font-size:14px;text-decoration:none}
 .med-add{display:grid;grid-template-columns:130px 1.6fr 150px 110px 110px auto;gap:8px;margin-bottom:10px}
@@ -229,6 +236,20 @@ section>.card:nth-of-type(odd){--pc:var(--accent2)}
 .foot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
 [hidden]{display:none!important}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:90}
+.cheer{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);z-index:95;background:var(--ink);color:var(--card);padding:12px 20px;border-radius:999px;font-size:17px;box-shadow:var(--shadow);width:max-content;max-width:90vw;text-align:center;animation:cheerIn .35s ease-out,cheerOut .4s ease-in 2.3s forwards;pointer-events:none}
+@keyframes cheerIn{from{opacity:0;transform:translate(-50%,20px) scale(.9)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes cheerOut{to{opacity:0;transform:translate(-50%,10px)}}
+.t3win{position:fixed;inset:0;z-index:96;background:#101a15bb;display:flex;align-items:center;justify-content:center;padding:24px;animation:fadeIn .3s}
+.t3win .box{background:var(--card);color:var(--ink);border-radius:24px;padding:32px 28px;text-align:center;max-width:360px;box-shadow:var(--shadow);animation:popBox .5s cubic-bezier(.2,1.4,.4,1)}
+.t3win .star{font-size:56px;line-height:1}
+.t3win h2{margin:10px 0 6px;font-size:30px}
+.t3win p{margin:0 0 16px;color:var(--muted)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popBox{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.tally{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.tally span{background:var(--soft);border-radius:999px;padding:5px 13px;font-size:14px}
+.tally span.hot{background:var(--gold);color:#1a1a1a}
+@media (prefers-reduced-motion:reduce){.cheer,.t3win,.t3win .box{animation:none}}
 .win{padding:7px 2px;border-bottom:1px solid var(--line);font-size:15px;overflow-wrap:anywhere}
 #energyBtns button{min-height:48px;font-size:16px}
 #energyBtns button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
@@ -295,6 +316,7 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
     </div>
   </header>
   <div class="quote" id="quote"><div class="q-text" id="qText"></div><div class="q-meta"><b id="qAuth"></b><span class="q-tag" id="qTag"></span></div><button class="ghost small" data-act="quoteNew" aria-label="Show another quote">↻ Another</button></div>
+  <div class="astro" id="astro" hidden></div>
   <a class="pill-alert" id="parentsAlert" href="#parents" hidden></a>
   <a class="pill-alert" id="inboxAlert" href="#todos" hidden></a>
   <button class="pill-alert" id="sundayAlert" data-act="openReset" hidden style="border:0;cursor:pointer;min-height:0">🗓 Sunday reset is ready</button>
@@ -319,6 +341,7 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
   <section id="todos">
     <div class="card">
       <div class="sec-head" style="margin:0 0 10px"><h2>To-do</h2><span class="muted tiny">Tap “☆ Top 3” to promote one.</span></div>
+      <div class="tally" id="tally"></div>
       <div id="top3List"></div>
       <div class="todo-add">
         <input id="todoText" type="text" placeholder="What needs doing?" maxlength="160">
@@ -530,6 +553,7 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
   </div>
 
 <script src="ics.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js" defer></script>
 <script type="module">
 /* =========================== SETTINGS YOU MAY CHANGE =========================== */
 const firebaseConfig = {
@@ -671,7 +695,7 @@ window.addEventListener("offline", () => { online = false; syncUI(); });
 function update(key, fn) { fn(state[key]); persist(key); renderFor(key); }
 function renderFor(key) {
   ({ todos: () => { renderTodos(); renderTop3(); }, dump: renderDump, top3: () => { renderTop3(); renderTodos(); }, tracker: renderTracker, goals: renderGoals, parents: renderParents, home: renderHome,
-     settings: () => { applyTheme(); renderHabits(); renderGoals(); renderTracker(); } })[key]();
+     settings: () => { applyTheme(); renderHabits(); renderGoals(); renderTracker(); renderAstro(); } })[key]();
 }
 
 /* ---------- theme ---------- */
@@ -747,6 +771,79 @@ function renderQuote() {
   $("#qText").textContent = "“" + q.t + "”";
   $("#qAuth").textContent = q.a ? "— " + q.a : "";
   $("#qTag").textContent = q.c;
+}
+
+/* ---------- daily astro line (planet positions are computed in the page; birth details live only in your private settings) ---------- */
+const SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
+const ZONES = { "America/New_York": "Eastern", "America/Chicago": "Central", "America/Denver": "Mountain", "America/Phoenix": "Arizona", "America/Los_Angeles": "Pacific", "America/Anchorage": "Alaska", "Pacific/Honolulu": "Hawaii" };
+const BODIES = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"];
+const T_MEAN = { Sun: "The spotlight", Moon: "The mood of the day", Mercury: "Communication", Venus: "Connection", Mars: "Drive", Jupiter: "Growth", Saturn: "Structure" };
+const T_NUDGE = { Sun: "Be visible today.", Moon: "Check how you feel before you decide.", Mercury: "Good for emails, calls and the details.", Venus: "Good for money talks and people time.", Mars: "Put the energy into one hard task.", Jupiter: "Say yes to the bigger version.", Saturn: "Do the boring structural thing." };
+const N_MEAN = { Sun: "your core self", Moon: "your emotional needs", Mercury: "your thinking", Venus: "what you value and love", Mars: "your drive", Jupiter: "your growth", Saturn: "your discipline", Asc: "how you show up" };
+const ASPECTS = [["conjunct", 0, "c"], ["sextile", 60, "h"], ["square", 90, "t"], ["trine", 120, "h"], ["oppose", 180, "t"]];
+const PRIO = ["Saturn", "Jupiter", "Mars", "Venus", "Sun", "Mercury", "Moon"];
+const MOON_NAMES = [["New moon", "🌑"], ["Waxing crescent", "🌒"], ["First quarter", "🌓"], ["Waxing gibbous", "🌔"], ["Full moon", "🌕"], ["Waning gibbous", "🌖"], ["Last quarter", "🌗"], ["Waning crescent", "🌘"]];
+const astroOK = () => typeof Astronomy !== "undefined";
+const eLon = (b, d) => Astronomy.Ecliptic(Astronomy.GeoVector(b, d, true)).elon;
+const norm360 = x => ((x % 360) + 360) % 360;
+const sepAng = (a, b) => { const d = Math.abs(norm360(a) - norm360(b)); return d > 180 ? 360 - d : d; };
+function tzOffsetMs(date, tz) {
+  const f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
+  const q = Object.fromEntries(f.formatToParts(date).map(x => [x.type, x.value]));
+  return Date.UTC(q.year, q.month - 1, q.day, q.hour, q.minute, q.second) - Math.floor(date.getTime() / 1000) * 1000;
+}
+function zonedToUTC(dateStr, timeStr, tz) {
+  const [y, m, d] = dateStr.split("-").map(Number), [hh, mm] = timeStr.split(":").map(Number), base = Date.UTC(y, m - 1, d, hh, mm);
+  let g = base; for (let i = 0; i < 3; i++) g = base - tzOffsetMs(new Date(g), tz);
+  return new Date(g);
+}
+let natalCache = { key: "", val: null };
+function natalChart(b) {
+  const key = JSON.stringify(b); if (natalCache.key === key) return natalCache.val;
+  const utc = zonedToUTC(b.date, b.time, b.tz), out = {};
+  BODIES.forEach(n => { out[n] = eLon(n, utc); });
+  const lat = num(b.lat) * Math.PI / 180, ramc = norm360((Astronomy.SiderealTime(utc) + num(b.lon) / 15) * 15) * Math.PI / 180, eps = 23.4393 * Math.PI / 180;
+  out.Asc = norm360(Math.atan2(-Math.cos(ramc), Math.sin(ramc) * Math.cos(eps) + Math.tan(lat) * Math.sin(eps)) * 180 / Math.PI);
+  natalCache = { key, val: out }; return out;
+}
+function todaysAspects(natal, now) {
+  const list = [];
+  BODIES.forEach(t => {
+    const tl = eLon(t, now), max = t === "Moon" ? 2 : (t === "Jupiter" || t === "Saturn") ? 2 : 3;
+    Object.keys(natal).forEach(n => {
+      if (n === "Asc" && t === "Moon") return;
+      const sep = sepAng(tl, natal[n]);
+      ASPECTS.forEach(([name, ang, kind]) => { const orb = Math.abs(sep - ang); if (orb <= max) list.push({ t, n, name, kind, orb, score: orb / max + PRIO.indexOf(t) * 0.12 }); });
+    });
+  });
+  return list.sort((a, b) => a.score - b.score);
+}
+function aspectText(a) {
+  const nm = a.t === a.n ? "own " + a.n : a.n;
+  const head = `${a.t} ${a.name === "oppose" ? "opposite" : a.name} your ${a.n === "Asc" ? "Rising" : a.n}`.replace("conjunct", "meets");
+  const how = a.kind === "h" ? `${T_MEAN[a.t]} flows easily with ${N_MEAN[a.n]}. ${T_NUDGE[a.t]}`
+    : a.kind === "c" ? `${T_MEAN[a.t]} lands right on ${N_MEAN[a.n]}. It is a strong, focused day for this. ${T_NUDGE[a.t]}`
+    : `${T_MEAN[a.t]} rubs against ${N_MEAN[a.n]}. Pace yourself, skip big decisions, and do the small steady things.`;
+  return { head, how };
+}
+let astroIdx = 0, astroDay = "";
+function renderAstro() {
+  const el = $("#astro"); if (!el) return;
+  if (!astroOK()) { el.hidden = true; return; }
+  const now = new Date(), ph = Astronomy.MoonPhase(now), mi = Math.round(ph / 45) % 8, ms = SIGNS[Math.floor(norm360(eLon("Moon", now)) / 30)];
+  const nudge = sepAng(ph, 0) <= 12 ? "New moon: a good moment to add one intention to your vision board." : sepAng(ph, 180) <= 12 ? "Full moon: a good moment to review your board and release one thing." : "";
+  const b = state.settings.birth;
+  let mid = "", btn = `<button class="ghost small" data-act="birthOpen">${b ? "✎ Birth details" : "Add birth details"}</button>`;
+  if (b && b.date && b.time) {
+    try {
+      if (astroDay !== dKey()) { astroIdx = 0; astroDay = dKey(); }
+      const list = todaysAspects(natalChart(b), now);
+      if (list.length) { const a = list[astroIdx % list.length], t = aspectText(a); mid = `<div class="a-head">${esc(t.head)}</div><div class="a-text">${esc(t.how)}</div>`; if (list.length > 1) btn = `<button class="ghost small" data-act="astroNew">↻ Another</button>` + btn; }
+      else mid = `<div class="a-text">Quiet sky today: nothing major touching your chart. A good day for routine.</div>`;
+    } catch (e) { mid = ""; }
+  } else mid = `<div class="a-text muted">Add your birth details once to unlock a daily line from your own chart.</div>`;
+  el.innerHTML = `<div class="a-moon">${MOON_NAMES[mi][1]} ${MOON_NAMES[mi][0]} · Moon in ${ms}</div>${mid}${nudge ? `<div class="a-nudge">${esc(nudge)}</div>` : ""}<div class="a-btns">${btn}</div>`;
+  el.hidden = false;
 }
 
 /* ---------- calendars ---------- */
@@ -1107,7 +1204,7 @@ const ACT = {
   },
   macroDel: b => { state.habits.macros = state.habits.macros.filter(m => m.id !== b.dataset.id); persistHabits(); renderHabits(); },
   workout: () => { const w = state.habits.workout; w.done = !w.done; w.noAuto = !w.done; persistHabits(); homeUpd(h => { h.workoutDays = h.workoutDays || []; const k = dKey(), i = h.workoutDays.indexOf(k); if (w.done && i < 0) h.workoutDays.push(k); if (!w.done && i >= 0) h.workoutDays.splice(i, 1); h.workoutDays = h.workoutDays.slice(-120); }); if (w.done) celebrate(true); },
-  top3Toggle: b => { const it = state.top3.items.find(i => i.id === b.dataset.id), nd = !t3Done(it), txt = t3Text(it); update("top3", s => { it.done = nd; }); if (nd) winAdd(txt); else winRemove(txt); if (it.todoId) { const td = state.todos.items.find(x => x.id === it.todoId); if (td) update("todos", () => { td.done = nd; }); } },
+  top3Toggle: b => { const it = state.top3.items.find(i => i.id === b.dataset.id), nd = !t3Done(it), txt = t3Text(it); update("top3", s => { it.done = nd; }); if (nd) winAdd(txt); else winRemove(txt); if (it.todoId) { const td = state.todos.items.find(x => x.id === it.todoId); if (td) update("todos", () => { td.done = nd; }); } if (nd) cheer("top3"); },
   top3Move: b => update("top3", s => { const a = s.items, i = a.findIndex(x => x.id === b.dataset.id), j = i + Number(b.dataset.d); if (i < 0 || j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; }),
   top3Del: b => update("top3", s => { s.items = s.items.filter(i => i.id !== b.dataset.id); }),
   todoAdd: () => {
@@ -1115,7 +1212,7 @@ const ACT = {
     update("todos", s => s.items.push({ id: uid(), text: t, section: $("#todoSection").value || SECTIONS[0], due: $("#todoDue").value || "", done: false, created: Date.now() }));
     $("#todoText").value = ""; $("#todoDue").value = ""; $("#todoText").focus();
   },
-  todoToggle: b => { const i = state.todos.items.find(x => x.id === b.dataset.id), nowDone = !i.done, text = i.text; update("todos", s => { s.items.find(x => x.id === b.dataset.id).done = nowDone; }); if (nowDone) { winAdd(text); celebrate(true); } else winRemove(text); },
+  todoToggle: b => { const i = state.todos.items.find(x => x.id === b.dataset.id), nowDone = !i.done, text = i.text; update("todos", s => { s.items.find(x => x.id === b.dataset.id).done = nowDone; }); if (nowDone) { winAdd(text); cheer(inT3(b.dataset.id) ? "top3" : "task"); } else winRemove(text); },
   todoDel: b => update("todos", s => { s.items = s.items.filter(x => x.id !== b.dataset.id); }),
   todoStar: b => {
     const i = state.todos.items.find(x => x.id === b.dataset.id); if (!i) return;
@@ -1192,7 +1289,7 @@ const ACT = {
   fNext: () => { const o = focusOrder(); focusId = o.length ? o[0].id : null; focusLeft = 600; renderFocus(); },
   fStart: () => { if (focusTimer) { focusLeft = Math.max(1, (focusEnd - Date.now()) / 1000); focusStop(); $("#fStart").textContent = "Resume"; return; } if (focusLeft <= 0) focusLeft = 600; focusEnd = Date.now() + focusLeft * 1000; focusTimer = setInterval(focusTick, 500); $("#fStart").textContent = "Pause"; $("#fMsg").textContent = "You've got this. Just this one thing."; },
   fPlus: () => { if (focusTimer) focusEnd += 300000; else focusLeft += 300; $("#fTime").textContent = fmtClock(focusTimer ? (focusEnd - Date.now()) / 1000 : focusLeft); },
-  fDone: () => { const it = state.todos.items.find(i => i.id === focusId); if (it && !it.done) { update("todos", s => { s.items.find(x => x.id === focusId).done = true; }); winAdd(it.text); } celebrate(true); renderFocus("done"); },
+  fDone: () => { const it = state.todos.items.find(i => i.id === focusId); if (it && !it.done) { update("todos", s => { s.items.find(x => x.id === focusId).done = true; }); winAdd(it.text); cheer(inT3(it.id) ? "top3" : "task"); } renderFocus("done"); },
   dinnerSave: () => { const t = $("#dinnerText").value.trim(); if (!t) return; homeUpd(h => { h.dinner = { date: dKey(), text: t }; }); $("#dinnerText").value = ""; },
   dinnerClear: () => homeUpd(h => { h.dinner = { date: "", text: "" }; }),
   groAdd: () => { const t = $("#groText").value.trim(); if (!t) return; homeUpd(h => h.grocery.push({ id: uid(), text: t, done: false })); $("#groText").value = ""; $("#groText").focus(); },
@@ -1215,6 +1312,22 @@ const ACT = {
   },
   presetUse: b => { const x = state.home.presets.find(y => y.id === b.dataset.id); if (!x) return; state.habits.macros.push({ id: uid(), label: x.label, p: x.p, c: x.c, f: x.f, cal: x.cal }); persistHabits(); renderHabits(); },
   presetDel: b => homeUpd(h => { h.presets = h.presets.filter(y => y.id !== b.dataset.id); }),
+  astroNew: () => { astroIdx++; renderAstro(); },
+  birthOpen: () => {
+    const b = state.settings.birth || { date: "", time: "", tz: "America/Chicago", lat: LAT, lon: LON };
+    openSheet("Your birth details", `<div class="card"><div class="tiny muted" style="margin-bottom:10px">Saved only in your private settings (signed-in Google account), never in the page code. The more exact the time, the better your Rising sign.</div>
+      <label class="tiny muted">Birth date</label><input id="bdDate" type="date" value="${esc(b.date)}">
+      <label class="tiny muted">Birth time</label><input id="bdTime" type="time" value="${esc(b.time)}">
+      <label class="tiny muted">Time zone at birth</label><select id="bdZone">${Object.entries(ZONES).map(([k, v]) => `<option value="${k}" ${k === b.tz ? "selected" : ""}>${v}</option>`).join("")}</select>
+      <label class="tiny muted">Birthplace latitude / longitude (west is negative)</label><div class="btns"><input id="bdLat" type="number" step="any" value="${esc(b.lat)}"><input id="bdLon" type="number" step="any" value="${esc(b.lon)}"></div>
+      <div class="btns"><button class="primary" data-act="birthSave">Save</button>${state.settings.birth ? `<button class="ghost" data-act="birthClear">Remove</button>` : ""}</div></div>`);
+  },
+  birthSave: () => {
+    const date = $("#bdDate").value, time = $("#bdTime").value, tz = $("#bdZone").value, lat = num($("#bdLat").value), lon = num($("#bdLon").value);
+    if (!date || !time) { showErr("Add both the date and the time."); return; }
+    update("settings", s => { s.birth = { date, time, tz, lat, lon }; }); closeSheet(); astroIdx = 0;
+  },
+  birthClear: () => { update("settings", s => { delete s.birth; }); closeSheet(); },
   quoteNew: () => { let i; do { i = Math.floor(Math.random() * QUOTES.length); } while (i === quoteIdx && QUOTES.length > 1); quoteIdx = i; renderQuote(); },
   refresh: () => { loadCalendars(); loadWeather(); importInbox(); importHealth(); },
   signOut: async () => { if (DEMO) return; await fb.signOut(auth); },
@@ -1274,6 +1387,7 @@ function renderWins() {
   const items = winsToday(), hw = habitWins(), n = items.length + hw.length;
   $("#winsBig").textContent = n;
   $("#winsList").innerHTML = n ? items.concat(hw).map(t => `<div class="win">✓ ${esc(t)}</div>`).join("") : `<div class="empty">Nothing logged yet. One small thing counts.</div>`;
+  renderTally();
   $("#dayBtn").textContent = state.home.dayClosed === dKey() ? "Day closed ✓ (see summary)" : "Done for the day ✓";
 }
 const ENERGY = { low: ["🪫", "Low", "var(--danger)"], ok: ["🙂", "Okay", "var(--gold)"], high: ["⚡", "High", "var(--accent)"] };
@@ -1377,12 +1491,40 @@ async function importHealth() {
 /* ---------- sheet (summary, reset, focus) ---------- */
 function openSheet(title, html) { $("#sheetTitle").textContent = title; $("#sheetBody").innerHTML = html; $("#sheet").hidden = false; document.body.style.overflow = "hidden"; $("#sheet").scrollTop = 0; }
 function closeSheet() { focusStop(); $("#sheet").hidden = true; if ($("#parentsPanel").hidden) document.body.style.overflow = ""; }
+const CHEERS = ["One down. 🎉", "That counts.", "Look at you.", "Done. Take the breath.", "Momentum. 🔥", "Nice. The next one is easier."];
+const T3CHEERS = ["Top 3 item done ⭐", "That one mattered. Done. ⭐", "Big one down. ⭐"];
+let cheerN = Math.floor(Math.random() * 6);
+function toast(msg) {
+  $$(".cheer").forEach(e => e.remove());
+  const d = document.createElement("div"); d.className = "cheer"; d.setAttribute("role", "status"); d.textContent = msg; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2800);
+}
+function t3Won() {
+  celebrate();
+  const o = document.createElement("div"); o.className = "t3win";
+  o.innerHTML = `<div class="box"><div class="star">⭐⭐⭐</div><h2>Top 3 cleared!</h2><p>Everything that mattered most today is done.</p><button class="primary" type="button">Nice</button></div>`;
+  const close = () => o.remove(); o.addEventListener("click", close); document.body.appendChild(o); setTimeout(close, 7000);
+}
+const t3Cleared = () => state.top3.items.length >= 3 && state.top3.items.every(t3Done);
+/* kind: "task" (any to-do) or "top3". Call after the item is marked done. */
+function cheer(kind) {
+  if (kind === "top3" && t3Cleared() && state.home.t3Won !== dKey()) { homeUpd(h => { h.t3Won = dKey(); }); t3Won(); return; }
+  if (kind === "top3") { celebrate("mid"); toast(T3CHEERS[cheerN++ % T3CHEERS.length]); return; }
+  celebrate(true); toast(CHEERS[cheerN++ % CHEERS.length]);
+}
+function renderTally() {
+  const el = $("#tally"); if (!el) return;
+  const log = state.home.doneLog || {}, today = log[dKey()] || 0;
+  let d = startOfDay(new Date()); if (!today) d = addDays(d, -1);
+  let streak = 0; while ((log[dKey(d)] || 0) > 0) { streak++; d = addDays(d, -1); }
+  el.innerHTML = `<span class="${today ? "hot" : ""}">✓ ${today} done today</span>` + (streak >= 2 ? `<span>🔥 ${streak}-day streak</span>` : "") + (!today && streak < 2 ? `<span class="muted">One small thing counts.</span>` : "");
+}
 function celebrate(small) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const c = document.createElement("canvas"); c.id = "confetti"; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
-  const g = c.getContext("2d"), N = small ? 40 : 140, cols = ["#c29a54", "#bc775a", "#8bbf9f", "#e0568f", "#7e57c2", "#3f7fd1"];
+  const g = c.getContext("2d"), N = small === "mid" ? 90 : small ? 40 : 140, cols = ["#c29a54", "#bc775a", "#8bbf9f", "#e0568f", "#7e57c2", "#3f7fd1"];
   const P = Array.from({ length: N }, () => ({ x: innerWidth / 2 + (Math.random() - .5) * 200, y: innerHeight * (small ? .55 : .4), vx: (Math.random() - .5) * (small ? 8 : 14), vy: -(Math.random() * (small ? 9 : 14) + 4), s: Math.random() * 7 + 4, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[Math.floor(Math.random() * cols.length)] }));
-  let f = 0; const lim = small ? 70 : 110;
+  let f = 0; const lim = small === "mid" ? 90 : small ? 70 : 110;
   (function step() { g.clearRect(0, 0, c.width, c.height); P.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.r += p.vr; g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .6); g.restore(); }); if (++f < lim) requestAnimationFrame(step); else c.remove(); })();
   setTimeout(() => c.remove(), 5000);
 }
@@ -1425,7 +1567,7 @@ function tick() {
   const n = new Date(), h = n.getHours();
   $("#dateLine").textContent = n.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
   $("#greeting").textContent = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + ", " + FIRST_NAME;
-  renderQuote();
+  renderQuote(); renderAstro();
   if (dKey() !== habitsDay) { subscribeHabits(); rollTop3(); }
 }
 let started = false;
