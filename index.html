@@ -122,6 +122,23 @@ section>.card:nth-of-type(odd){--pc:var(--accent2)}
 .astro .a-text{grid-column:1;font-size:15px;color:var(--ink)}
 .astro .a-nudge{grid-column:1;font-size:14px;color:var(--accent2);font-weight:600}
 .astro .a-btns{grid-row:1/5;grid-column:2;display:flex;flex-direction:column;gap:6px}
+.gdots{display:flex;gap:2px;min-height:6px}
+.gdots i{width:7px;height:7px;border-radius:2px;background:var(--c)}
+.gold-detail{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft)}
+.gold-detail .gl{display:flex;gap:8px;align-items:baseline;font-size:14px;margin:3px 0}
+.gold-detail .gl i{width:9px;height:9px;border-radius:3px;background:var(--c);flex:none;position:relative;top:0}
+.gtag{background:transparent;border:1px solid var(--line);color:var(--ink);min-height:0;padding:1px 8px;font-size:12px;border-radius:99px;margin-left:auto;white-space:nowrap;flex:none}
+.gtag.guess{opacity:.55;border-style:dashed}
+.gfilter{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.gweek{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 12px}
+.gweek div{background:var(--soft);border-radius:12px;padding:8px 12px;font-size:14px}
+.gweek b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 2px}
+#wheel svg,#curve svg{width:100%;height:auto;display:block;max-width:420px;margin:0 auto}
+.plist{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px 12px;font-size:14px;margin:8px 0 0}
+.person{border-top:1px solid var(--line);padding:10px 0}
+.person h3{margin:0 0 4px}
+.person .ln{font-size:14px;margin:3px 0}
+.yrbar{display:flex;align-items:center;gap:10px;justify-content:center;margin:0 0 6px}
 @media(max-width:560px){.astro{grid-template-columns:1fr}.astro .a-btns{grid-row:auto;grid-column:1;flex-direction:row;flex-wrap:wrap}}
 @media(max-width:560px){.quote{grid-template-columns:1fr}.quote button{grid-row:auto;grid-column:1;justify-self:start}}
 .pill-alert{display:inline-block;margin:0 0 12px;padding:8px 16px;border-radius:99px;background:var(--gold);color:#1a1a1a;font-weight:700;font-size:14px;text-decoration:none}
@@ -321,7 +338,7 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
   <a class="pill-alert" id="inboxAlert" href="#todos" hidden></a>
   <button class="pill-alert" id="sundayAlert" data-act="openReset" hidden style="border:0;cursor:pointer;min-height:0">🗓 Sunday reset is ready</button>
   <nav class="jump">
-    <a href="#today">Today</a><a href="#todos">To-do</a><a href="#day">Wins</a><a href="#parents">Parents</a><a href="#home">Home</a><a href="#habits">Habits</a><a href="#month">Month</a>
+    <a href="#today">Today</a><a href="#todos">To-do</a><a href="#day">Wins</a><a href="#parents">Parents</a><a href="#home">Home</a><a href="#habits">Habits</a><a href="#month">Month</a><a href="#stars">Sky</a>
     <a href="#dump">Brain dump</a><a href="#launch">Launch</a><a href="#followups">Follow-ups</a><a href="#goals">Goals</a>
   </nav>
 
@@ -460,6 +477,15 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
       <div class="mgrid" id="monthGrid"></div>
       <div id="monthDetail" class="mdetail"></div>
     </div>
+  </section>
+
+  <section id="stars" hidden>
+    <div class="sec-head"><h2>Your sky</h2><span class="muted tiny">Planet positions are calculated from your birth details. A guide for timing, not a prediction.</span></div>
+    <div class="grid two">
+      <div class="card"><span class="eyebrow">Birth chart · outer ring is today's sky</span><div id="wheel"></div><div class="plist" id="placements"></div></div>
+      <div class="card"><span class="eyebrow">Energy curve</span><div class="yrbar"><button class="ghost small" data-act="yearPrev" aria-label="Previous year">‹</button><b id="yrLbl"></b><button class="ghost small" data-act="yearNext" aria-label="Next year">›</button></div><div id="curve"></div><div class="tiny muted" id="curveNote" style="margin-top:6px"></div><div class="btns"><button class="ghost small" data-act="goldInfo">How golden days work</button></div></div>
+    </div>
+    <div class="card" style="margin-top:12px"><span class="eyebrow">My people</span><div id="peopleList"></div><div class="btns"><button class="ghost small" data-act="personOpen">+ Add a person</button></div></div>
   </section>
 
   <section id="dump">
@@ -695,7 +721,7 @@ window.addEventListener("offline", () => { online = false; syncUI(); });
 function update(key, fn) { fn(state[key]); persist(key); renderFor(key); }
 function renderFor(key) {
   ({ todos: () => { renderTodos(); renderTop3(); }, dump: renderDump, top3: () => { renderTop3(); renderTodos(); }, tracker: renderTracker, goals: renderGoals, parents: renderParents, home: renderHome,
-     settings: () => { applyTheme(); renderHabits(); renderGoals(); renderTracker(); renderAstro(); } })[key]();
+     settings: () => { applyTheme(); renderHabits(); renderGoals(); renderTracker(); renderAstro(); renderStars(); renderGoals(); renderMonth(); } })[key]();
 }
 
 /* ---------- theme ---------- */
@@ -846,6 +872,197 @@ function renderAstro() {
   el.hidden = false;
 }
 
+/* ---------- sky engine: golden days, goal tags, wheel, energy curve, people ---------- */
+const PLAN = ["Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"];
+const ORB = { Sun: 1.5, Mercury: 1.5, Venus: 1.5, Mars: 1.2, Jupiter: 1, Saturn: 1, Moon: 1 };
+const GORB = { Sun: .8, Mercury: .8, Venus: .8, Mars: .6, Jupiter: .5, Saturn: .5 };
+const GLYPH = { Sun: "☉", Moon: "☽", Mercury: "☿", Venus: "♀", Mars: "♂", Jupiter: "♃", Saturn: "♄", Asc: "AC" };
+const gl = n => GLYPH[n] + (n === "Asc" ? "" : "\uFE0E");
+const GOLD = {
+  Launch: { c: "#3f7fd1", lbl: "Launch & visibility", t: ["Sun", "Jupiter", "Mars"], n: ["Sun", "Mars", "Asc"], noRetro: true, rule: "Sun, Jupiter or Mars makes a smooth or direct link to your Sun, Mars or Rising, and Mercury is not retrograde." },
+  Money: { c: "#c29a54", lbl: "Money & value", t: ["Venus", "Jupiter"], n: ["Venus", "Jupiter"], rule: "Venus or Jupiter makes a smooth or direct link to your Venus or Jupiter." },
+  People: { c: "#e0568f", lbl: "People & love", t: ["Venus", "Jupiter", "Sun"], n: ["Venus", "Moon"], rule: "Venus, Jupiter or the Sun makes a smooth or direct link to your Venus or Moon." },
+  Talk: { c: "#7e57c2", lbl: "Talk & write", t: ["Mercury"], n: ["Mercury", "Sun", "Asc"], noRetro: true, rule: "Mercury makes a smooth or direct link to your Mercury, Sun or Rising, and is not retrograde." },
+  Gently: { c: "#8a8a8a", lbl: "Go gently", rule: "Saturn or Mars squares or opposes your Sun or Moon. Pace yourself and skip big decisions." },
+  Retro: { c: "#8a8a8a", lbl: "Mercury retrograde", noDot: true, rule: "Mercury appears to move backward (a few weeks, three times a year). Shown as a note only. Launch and Talk days pause, and it is a good time to double-check before signing." }
+};
+const birth = () => { const b = state.settings.birth; return astroOK() && b && b.date && b.time ? b : null; };
+const lonCache = new Map();
+function lonsAt(date) {
+  const k = Math.round(date.getTime() / 600000); let v = lonCache.get(k);
+  if (!v) { v = {}; BODIES.forEach(b => { v[b] = norm360(eLon(b, date)); }); if (lonCache.size > 6000) lonCache.clear(); lonCache.set(k, v); }
+  return v;
+}
+const mercRetro = d => { const a = lonsAt(new Date(d.getTime() - 43200000)).Mercury, c = lonsAt(new Date(d.getTime() + 43200000)).Mercury; return ((c - a + 540) % 360) - 180 < 0; };
+function aspectsAt(natal, date, T = PLAN, om = ORB) {
+  const L = lonsAt(date), out = [];
+  T.forEach(t => Object.keys(natal).forEach(n => { const sep = sepAng(L[t], natal[n]); ASPECTS.forEach(([name, ang, kind]) => { const orb = Math.abs(sep - ang); if (orb <= om[t]) out.push({ t, n, name, kind, orb }); }); }));
+  return out;
+}
+const aspHead = a => `${a.t} ${a.name === "oppose" ? "opposite" : a.name === "conjunct" ? "meets" : a.name} your ${a.n === "Asc" ? "Rising" : a.n}`;
+function goldenCalc(natal, key) {
+  const d = new Date(key + "T12:00"), asp = aspectsAt(natal, d, PLAN, GORB), retro = mercRetro(d), out = [];
+  Object.entries(GOLD).forEach(([cat, def]) => {
+    if (cat === "Retro") return;
+    if (cat === "Gently") {
+      const h = asp.find(a => a.kind === "t" && (a.t === "Saturn" || a.t === "Mars") && (a.n === "Sun" || a.n === "Moon"));
+      if (h) out.push({ cat, why: aspHead(h) });
+      return;
+    }
+    const hit = asp.find(a => def.t.includes(a.t) && def.n.includes(a.n) && (a.kind === "h" || a.kind === "c"));
+    if (hit && !(def.noRetro && retro)) out.push({ cat, why: aspHead(hit) });
+  });
+  if (retro) out.push({ cat: "Retro", why: "double-check contracts, emails and launches" });
+  return out;
+}
+let goldCache = { k: "", m: new Map() };
+function goldenFor(key) {
+  const b = birth(); if (!b) return [];
+  const bk = JSON.stringify(b); if (goldCache.k !== bk) goldCache = { k: bk, m: new Map() };
+  if (!goldCache.m.has(key)) goldCache.m.set(key, goldenCalc(natalChart(b), key));
+  return goldCache.m.get(key);
+}
+const goldDots = key => { const g = goldenFor(key).filter(x => !GOLD[x.cat].noDot); return `<span class="gdots">${g.map(x => `<i style="--c:${GOLD[x.cat].c}" title="${esc(GOLD[x.cat].lbl)}"></i>`).join("")}</span>`; };
+function goldDetail(key) {
+  if (!birth()) return "";
+  const g = goldenFor(key);
+  return `<div class="gold-detail">${g.length ? g.map(x => `<div class="gl"><i style="--c:${GOLD[x.cat].c}"></i><span><b>${esc(GOLD[x.cat].lbl)}</b> · ${esc(x.why)}</span></div>`).join("") : `<div class="tiny muted">A neutral day. Nothing special lining up, so steady routine works.</div>`}</div>`;
+}
+/* goal tags */
+const GTAGS = ["Sun", "Moon", "Venus", "Asc"], GTAG_LBL = { Sun: "business & partnerships", Moon: "home & family", Venus: "money & what you want", Asc: "how you show up" };
+function guessTag(t) {
+  if (/confiden|health|workout|body|myself|self-|selfcare|fit\b|weight|appearance|within/i.test(t)) return "Asc";
+  if (/famil|kids?\b|home|house|luke|mom\b|mother|parent|tutor|outing|one-on-one|roots|support|passions/i.test(t)) return "Moon";
+  if (/cruise|tesla|makeover|travel|vacation|disney|kalahari|money|save|treat|dream/i.test(t)) return "Venus";
+  if (/client|business|product|team|agency|deploy|launch|contact|work|partner/i.test(t)) return "Sun";
+  return "-";
+}
+const goalTagOf = o => o.tag || guessTag(o.t);
+let goalFilter = "";
+function weekWeather(natal) {
+  const out = {}, today = startOfDay(new Date());
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(today, i); d.setHours(12, 0, 0, 0);
+    aspectsAt(natal, d).forEach(a => {
+      if (!GTAGS.includes(a.n)) return;
+      const sc = a.orb / ORB[a.t] + PRIO.indexOf(a.t) * 0.12, cur = out[a.n];
+      if (!cur || sc < cur.sc) out[a.n] = { a, sc, day: d };
+    });
+  }
+  return out;
+}
+function weekStrip() {
+  const b = birth(); if (!b) return "";
+  const w = weekWeather(natalChart(b));
+  return `<div class="gweek">${GTAGS.map(n => { const x = w[n]; const feel = !x ? "quiet this week" : x.a.kind === "h" ? "supportive" : x.a.kind === "c" ? "intense and focused" : "some friction, go gently"; return `<div><b>${gl(n)} ${n === "Asc" ? "Rising" : n} · ${GTAG_LBL[n]}</b>${x ? esc(aspHead(x.a)) + " · " + feel + " · " + x.day.toLocaleDateString([], { weekday: "short" }) : "Quiet this week"}</div>`; }).join("")}</div>`;
+}
+/* wheel */
+function spreadLons(obj, min) {
+  const arr = Object.entries(obj).map(([k, l]) => ({ k, l, p: l })).sort((a, b) => a.l - b.l);
+  for (let it = 0; it < 10; it++) for (let i = 0; i < arr.length; i++) { const a = arr[i], c = arr[(i + 1) % arr.length], d = norm360(c.p - a.p); if (arr.length > 1 && d < min) { const pu = (min - d) / 2; a.p = norm360(a.p - pu); c.p = norm360(c.p + pu); } }
+  return Object.fromEntries(arr.map(x => [x.k, x.p]));
+}
+function wheelSVG(natal, now) {
+  const cx = 170, cy = 170, asc = natal.Asc, ph = l => Math.PI + (l - asc) * Math.PI / 180;
+  const P = (l, r) => [cx + r * Math.cos(ph(l)), cy - r * Math.sin(ph(l))], f = v => v.toFixed(1);
+  let o = `<svg viewBox="0 0 340 340" role="img" aria-label="Birth chart wheel with today's planets on the outer ring">`;
+  [150, 122, 70].forEach(r => { o += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" style="stroke:var(--line)" stroke-width="1"/>`; });
+  for (let i = 0; i < 12; i++) {
+    const [x1, y1] = P(i * 30, 122), [x2, y2] = P(i * 30, 150), [tx, ty] = P(i * 30 + 15, 136);
+    o += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" style="stroke:var(--line)"/><text x="${f(tx)}" y="${f(ty)}" text-anchor="middle" dominant-baseline="middle" font-size="10" style="fill:var(--muted)">${SIGNS[i].slice(0, 3)}</text>`;
+  }
+  const [ax, ay] = P(asc, 122), [bx, by] = P(asc + 180, 122);
+  o += `<line x1="${f(ax)}" y1="${f(ay)}" x2="${f(bx)}" y2="${f(by)}" style="stroke:var(--line)" stroke-dasharray="3 3"/>`;
+  const keys = BODIES, pts = {}; keys.forEach(k => { pts[k] = P(natal[k], 70); });
+  for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
+    const sep = sepAng(natal[keys[i]], natal[keys[j]]);
+    ASPECTS.forEach(([name, ang, kind]) => { if (kind !== "c" && Math.abs(sep - ang) <= 5) o += `<line x1="${f(pts[keys[i]][0])}" y1="${f(pts[keys[i]][1])}" x2="${f(pts[keys[j]][0])}" y2="${f(pts[keys[j]][1])}" style="stroke:${kind === "h" ? "var(--accent)" : "var(--danger)"}" stroke-width="1" opacity=".55"/>`; });
+  }
+  const nat = {}; keys.forEach(k => { nat[k] = natal[k]; }); const sp = spreadLons(nat, 11);
+  keys.forEach(k => { const [tx, ty] = P(natal[k], 120), [t2x, t2y] = P(natal[k], 114), [gx, gy] = P(sp[k], 98); o += `<line x1="${f(tx)}" y1="${f(ty)}" x2="${f(t2x)}" y2="${f(t2y)}" style="stroke:var(--accent2)" stroke-width="2"/><text x="${f(gx)}" y="${f(gy)}" text-anchor="middle" dominant-baseline="middle" font-size="16" style="fill:var(--accent2)">${gl(k)}</text>`; });
+  const [rx, ry] = P(asc, 160); o += `<text x="${f(rx)}" y="${f(ry)}" text-anchor="middle" dominant-baseline="middle" font-size="10" font-weight="700" style="fill:var(--ink)">AC</text>`;
+  const tr = lonsAt(now), spt = spreadLons(tr, 10);
+  keys.forEach(k => { const [gx, gy] = P(spt[k], 161); o += `<text x="${f(gx)}" y="${f(gy)}" text-anchor="middle" dominant-baseline="middle" font-size="12" style="fill:var(--accent)">${gl(k)}</text>`; });
+  return o + `</svg>`;
+}
+/* energy curve */
+const QUAL = { Jupiter: { h: 1, c: 1, t: -.2, w: 3 }, Venus: { h: 1, c: .8, t: -.3, w: 2 }, Sun: { h: 1, c: .5, t: -.5, w: 1 }, Mercury: { h: 1, c: .3, t: -.5, w: 1 }, Mars: { h: .5, c: -.3, t: -1, w: 1.5 }, Saturn: { h: .5, c: -.7, t: -1.2, w: 2.5 } };
+const NW = { Sun: 1.5, Moon: 1.5, Venus: 1, Asc: 1, Mars: .7, Mercury: .7, Jupiter: .7, Saturn: .5 };
+let curveCache = { k: "", v: null };
+function energySeries(natal, year) {
+  const key = JSON.stringify([natal.Sun, year]); if (curveCache.k === key) return curveCache.v;
+  const weeks = [];
+  for (let w = 0; w < 53; w++) {
+    const start = new Date(year, 0, 1 + w * 7); if (start.getFullYear() !== year) break;
+    let sum = 0;
+    for (let d = 0; d < 7; d++) { const day = new Date(year, 0, 1 + w * 7 + d, 12); aspectsAt(natal, day).forEach(a => { const q = QUAL[a.t]; sum += q.w * (NW[a.n] || .5) * q[a.kind] * (1 - a.orb / ORB[a.t]); }); }
+    weeks.push({ start, v: sum / 7 });
+  }
+  const mn = Math.min(...weeks.map(x => x.v)), mx = Math.max(...weeks.map(x => x.v)), rg = (mx - mn) || 1;
+  weeks.forEach(x => { x.s = Math.round((x.v - mn) / rg * 100); });
+  curveCache = { k: key, v: weeks }; return weeks;
+}
+function curveSVG(weeks, year) {
+  const W = 340, H = 140, pl = 8, n = weeks.length, X = i => pl + i / (n - 1) * (W - 2 * pl), Y = v => H - 22 - v / 100 * (H - 40);
+  const sm = weeks.map((x, i) => { const a = weeks.slice(Math.max(0, i - 1), i + 2); return a.reduce((t, y) => t + y.s, 0) / a.length; });
+  let d = `M${X(0).toFixed(1)},${Y(sm[0]).toFixed(1)}`;
+  for (let i = 1; i < n; i++) { const mx = (X(i - 1) + X(i)) / 2, my = (Y(sm[i - 1]) + Y(sm[i])) / 2; d += ` Q${X(i - 1).toFixed(1)},${Y(sm[i - 1]).toFixed(1)} ${mx.toFixed(1)},${my.toFixed(1)}`; }
+  d += ` T${X(n - 1).toFixed(1)},${Y(sm[n - 1]).toFixed(1)}`;
+  let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Energy curve for ${year}, high and low stretches by week">`;
+  o += `<line x1="${pl}" x2="${W - pl}" y1="${Y(50)}" y2="${Y(50)}" style="stroke:var(--line)" stroke-dasharray="3 3"/>`;
+  "JFMAMJJASOND".split("").forEach((m, i) => { const wi = Math.min(n - 1, Math.round((new Date(year, i, 1) - new Date(year, 0, 1)) / 604800000)); o += `<text x="${X(wi).toFixed(1)}" y="${H - 6}" font-size="10" text-anchor="middle" style="fill:var(--muted)">${m}</text>`; });
+  o += `<path d="${d}" fill="none" style="stroke:var(--accent)" stroke-width="2.5" stroke-linecap="round"/>`;
+  const hi = sm.indexOf(Math.max(...sm)), lo = sm.indexOf(Math.min(...sm));
+  o += `<circle cx="${X(hi).toFixed(1)}" cy="${Y(sm[hi]).toFixed(1)}" r="5" style="fill:var(--gold)"/><circle cx="${X(lo).toFixed(1)}" cy="${Y(sm[lo]).toFixed(1)}" r="5" style="fill:var(--accent2)"/>`;
+  const now = new Date(); if (now.getFullYear() === year) { const wi = Math.min(n - 1, Math.floor((now - new Date(year, 0, 1)) / 604800000)); o += `<line x1="${X(wi).toFixed(1)}" x2="${X(wi).toFixed(1)}" y1="14" y2="${H - 22}" style="stroke:var(--ink)" stroke-width="1" opacity=".5"/><text x="${X(wi).toFixed(1)}" y="10" text-anchor="middle" font-size="10" style="fill:var(--ink)">today</text>`; }
+  return { svg: o + `</svg>`, hi, lo };
+}
+let energyYear = new Date().getMonth() >= 8 ? new Date().getFullYear() + 1 : new Date().getFullYear();
+/* people */
+const PEOPLE_KEYS = ["Sun", "Moon", "Venus", "Mars", "Mercury"];
+function personNatal(p) { const c = natalChart({ date: p.date, time: p.time || "12:00", tz: p.tz || "America/Chicago", lat: LAT, lon: LON }); const out = Object.assign({}, c); delete out.Asc; return out; }
+function connectionLines(a, b) {
+  const out = [];
+  PEOPLE_KEYS.forEach(x => PEOPLE_KEYS.forEach(y => { const sep = sepAng(a[x], b[y]); ASPECTS.forEach(([name, ang, kind]) => { const orb = Math.abs(sep - ang); if (orb <= 4 && (kind !== "c" || x === y || ["Sun", "Moon", "Venus"].includes(x) || ["Sun", "Moon", "Venus"].includes(y))) out.push({ x, y, name, kind, orb, w: (["Sun", "Moon", "Venus"].includes(x) ? 1 : 0) + (["Sun", "Moon", "Venus"].includes(y) ? 1 : 0) }); }); }));
+  return out.sort((p, q) => q.w - p.w || p.orb - q.orb).slice(0, 3);
+}
+function renderPeople() {
+  const el = $("#peopleList"); if (!el) return; const b = birth(), ppl = state.settings.people || [];
+  if (!ppl.length) { el.innerHTML = `<div class="empty">Add someone (a child, partner, friend, client) to see how your charts connect and which days line up for people time.</div>`; return; }
+  const mine = b ? natalChart(b) : null;
+  el.innerHTML = ppl.map(p => {
+    let nat; try { nat = personNatal(p); } catch (e) { return ""; }
+    const sg = k => SIGNS[Math.floor(nat[k] / 30)];
+    const cons = mine ? connectionLines(mine, nat) : [];
+    const their = todaysAspects(nat, new Date())[0];
+    let together = [], mineOnly = [];
+    const fmt = day => day.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+    if (mine) for (let i = 0; i < 42; i++) { const day = addDays(startOfDay(new Date()), i), key = dKey(day), mp = goldenFor(key).some(x => x.cat === "People"); if (mp && goldenCalc(nat, key).some(x => x.cat === "People")) { if (together.length < 3) together.push(fmt(day)); } else if (mp && mineOnly.length < 3) mineOnly.push(fmt(day)); }
+    return `<div class="person"><h3>${esc(p.name)}</h3><div class="ln muted">${gl("Sun")} ${sg("Sun")} · ${gl("Moon")} ${p.approx ? "~" : ""}${sg("Moon")} · ${gl("Venus")} ${sg("Venus")}${p.approx ? " (no birth time, Moon is approximate)" : ""}</div>`
+      + (cons.length ? `<div class="ln"><b>Connection:</b> ${cons.map(c => `your ${c.x} ${c.name === "oppose" ? "opposite" : c.name} their ${c.y}`).map(esc).join(" · ")}</div>` : "")
+      + (their ? `<div class="ln"><b>Their day:</b> ${esc(aspHead(their).replace("your", "their"))}</div>` : "")
+      + (mine ? `<div class="ln"><b>Good days together (next 6 weeks):</b> ${together.length ? together.join(" · ") : "none shared yet. Your own People days: " + (mineOnly.join(" · ") || "none soon")}</div>` : `<div class="ln muted">Add your own birth details to compare.</div>`)
+      + `<div class="btns"><button class="ghost small" data-act="personOpen" data-id="${p.id}">Edit</button><button class="ghost small" data-act="personDel" data-id="${p.id}">Remove</button></div></div>`;
+  }).join("");
+}
+function renderStars() {
+  const sec = $("#stars"); if (!sec) return;
+  if (!astroOK()) { sec.hidden = true; return; }
+  sec.hidden = false; const b = birth();
+  const ask = `<div class="empty">Add your birth details once to see this.</div><div class="btns"><button class="ghost small" data-act="birthOpen">Add birth details</button></div>`;
+  if (!b) { $("#wheel").innerHTML = ask; $("#placements").innerHTML = ""; $("#curve").innerHTML = ask; $("#curveNote").textContent = ""; $("#yrLbl").textContent = energyYear; renderPeople(); return; }
+  try {
+    const natal = natalChart(b), now = new Date();
+    $("#wheel").innerHTML = wheelSVG(natal, now);
+    $("#placements").innerHTML = BODIES.concat("Asc").map(n => `<div>${gl(n)} ${n === "Asc" ? "Rising" : n} · ${SIGNS[Math.floor(natal[n] / 30)]} ${Math.floor(natal[n] % 30)}°</div>`).join("");
+    $("#yrLbl").textContent = energyYear;
+    const wk = energySeries(natal, energyYear), c = curveSVG(wk, energyYear), fd = x => wk[x].start.toLocaleDateString([], { month: "short", day: "numeric" });
+    $("#curve").innerHTML = c.svg;
+    $("#curveNote").innerHTML = `<span style="color:var(--gold)">●</span> Strongest stretch around ${fd(c.hi)} · <span style="color:var(--accent2)">●</span> Lowest around ${fd(c.lo)}. Scaled against your own year.`;
+  } catch (e) { $("#wheel").innerHTML = `<div class="empty">Could not draw the chart.</div>`; }
+  renderPeople();
+}
+
 /* ---------- calendars ---------- */
 let calData = {}, calNames = [], calNote = "";
 function demoICS() {
@@ -950,11 +1167,11 @@ function renderMonth() {
   let html = "";
   for (let i = 0; i < n; i++) {
     const d = addDays(gs, i), k = dKey(d), de = evs.filter(o => inDay(o, d));
-    html += `<button class="mcell ${d.getMonth() !== m ? "other" : ""} ${k === tk ? "today" : ""} ${k === monthSel ? "sel" : ""}" data-act="monthPick" data-d="${k}" aria-label="${d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}, ${de.length} event${de.length === 1 ? "" : "s"}"><span class="mnum">${d.getDate()}</span>${de.slice(0, 3).map(o => `<span class="mchip" style="--c:${calColor(o.cal)}">${esc(o.summary)}</span>`).join("")}${de.length > 3 ? `<span class="mmore">+${de.length - 3} more</span>` : ""}<span class="mdots">${de.slice(0, 6).map(o => `<i style="--c:${calColor(o.cal)}"></i>`).join("")}</span></button>`;
+    html += `<button class="mcell ${d.getMonth() !== m ? "other" : ""} ${k === tk ? "today" : ""} ${k === monthSel ? "sel" : ""}" data-act="monthPick" data-d="${k}" aria-label="${d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}, ${de.length} event${de.length === 1 ? "" : "s"}"><span class="mnum">${d.getDate()}</span>${goldDots(k)}${de.slice(0, 3).map(o => `<span class="mchip" style="--c:${calColor(o.cal)}">${esc(o.summary)}</span>`).join("")}${de.length > 3 ? `<span class="mmore">+${de.length - 3} more</span>` : ""}<span class="mdots">${de.slice(0, 6).map(o => `<i style="--c:${calColor(o.cal)}"></i>`).join("")}</span></button>`;
   }
   $("#monthGrid").innerHTML = html;
   const sd = new Date(monthSel + "T00:00"), se = occ(sd.getTime(), addDays(sd, 1).getTime());
-  $("#monthDetail").innerHTML = `<h3>${sd.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</h3>` + (se.length ? se.map(o => evRow(o, Date.now())).join("") : `<div class="empty">Nothing scheduled.</div>`);
+  $("#monthDetail").innerHTML = `<h3>${sd.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</h3>` + (se.length ? se.map(o => evRow(o, Date.now())).join("") : `<div class="empty">Nothing scheduled.</div>`) + goldDetail(monthSel);
 }
 function renderCalendars() {
   const names = calNames.length ? calNames : Object.keys(CAL_COLORS);
@@ -1155,9 +1372,9 @@ function renderGoals() {
   if (editingGoals) return;
   const g = state.goals, L = state.settings.layout || "timeline";
   $$("[data-act=layout]").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === L));
-  const item = (kind, a, b, o) => `<div class="gi ${o.done ? "done" : ""}"><button class="chk" data-act="goalToggle" data-g="${kind}:${a}:${b}" aria-pressed="${!!o.done}" aria-label="Done">✓</button><span>${esc(o.t)}</span></div>`;
+  const item = (kind, a, b, o) => { const tg = goalTagOf(o); if (goalFilter && tg !== goalFilter) return ""; return `<div class="gi ${o.done ? "done" : ""}"><button class="chk" data-act="goalToggle" data-g="${kind}:${a}:${b}" aria-pressed="${!!o.done}" aria-label="Done">✓</button><span>${esc(o.t)}</span><button class="gtag ${o.tag ? "" : "guess"}" data-act="goalTag" data-g="${kind}:${a}:${b}" aria-label="Chart tag, tap to change">${tg === "-" ? "+ tag" : gl(tg) + " " + (tg === "Asc" ? "Rising" : tg)}</button></div>`; };
   const phases = g.phases.map((p, i) => { const dn = p.bullets.filter(b => b.done).length; return `<div class="ph" style="--pc:${PC[i % 4]}"><div><span class="no">${pad(i + 1)}</span><span class="per">${esc(p.period)}</span></div><div><h3>${esc(p.title)}</h3><div class="prog">${dn} of ${p.bullets.length} done</div></div><div class="gi-list">${p.bullets.map((o, j) => item("p" + i, i, j, o)).join("")}</div></div>`; }).join("");
-  $("#goalsView").innerHTML = `<div class="goals ${L}">
+  $("#goalsView").innerHTML = weekStrip() + `<div class="gfilter">${["", ...GTAGS].map(t => `<button class="chip" data-act="goalFilter" data-t="${t}" aria-pressed="${goalFilter === t}">${t ? gl(t) + " " + (t === "Asc" ? "Rising" : t) : "All"}</button>`).join("")}</div><div class="goals ${L}">
     <div class="g-head"><h2>${esc(g.headline)}</h2><div class="sub">${esc(g.subhead)}</div></div>
     <div class="phases">${phases}</div>
     <div class="g-two">
@@ -1182,7 +1399,7 @@ function openGoalsEdit() {
 function closeGoalsEdit() { editingGoals = false; $("#goalsEdit").hidden = true; $("#goalsView").hidden = false; renderGoals(); }
 function saveGoalsEdit() {
   const lines = v => v.split("\n").map(x => x.trim()).filter(Boolean);
-  const keep = (old, text) => bl([text])[0] && ({ t: text, done: !!(old.find(o => o.t === text) || {}).done });
+  const keep = (old, text) => { const o = old.find(x => x.t === text) || {}; const r = { t: text, done: !!o.done }; if (o.tag) r.tag = o.tag; return r; };
   update("goals", g => {
     g.headline = $("#eHead").value; g.subhead = $("#eSub").value; g.motto = $("#eMotto").value;
     g.phases.forEach((p, i) => { p.period = $(`[data-e=period${i}]`).value; p.title = $(`[data-e=title${i}]`).value; p.bullets = lines($(`[data-e=bul${i}]`).value).map(t => keep(p.bullets, t)); });
@@ -1312,6 +1529,26 @@ const ACT = {
   },
   presetUse: b => { const x = state.home.presets.find(y => y.id === b.dataset.id); if (!x) return; state.habits.macros.push({ id: uid(), label: x.label, p: x.p, c: x.c, f: x.f, cal: x.cal }); persistHabits(); renderHabits(); },
   presetDel: b => homeUpd(h => { h.presets = h.presets.filter(y => y.id !== b.dataset.id); }),
+  goalTag: b => { const [k, a, j] = b.dataset.g.split(":"); update("goals", g => { const o = k === "a" ? g.actions[+j] : g.phases[+a].bullets[+j]; const ord = ["Sun", "Moon", "Venus", "Asc", "-"], i = ord.indexOf(goalTagOf(o)); o.tag = ord[(i + 1) % ord.length]; }); },
+  goalFilter: b => { goalFilter = b.dataset.t; renderGoals(); },
+  yearPrev: () => { energyYear--; renderStars(); },
+  yearNext: () => { energyYear++; renderStars(); },
+  goldInfo: () => openSheet("How golden days work", `<div class="card"><div class="tiny muted" style="margin-bottom:8px">Each day is checked against your birth chart with a few written rules. They are a timing guide, not a promise, and you can ignore them any day.</div>${Object.values(GOLD).map(g => `<div class="gl" style="display:flex;gap:8px;margin:8px 0"><i style="width:10px;height:10px;border-radius:3px;background:${g.c};flex:none;margin-top:6px"></i><span><b>${esc(g.lbl)}</b><br><span class="tiny muted">${esc(g.rule)}</span></span></div>`).join("")}</div>`),
+  personOpen: b => {
+    const p = (state.settings.people || []).find(x => x.id === b.dataset.id) || { id: "", name: "", date: "", time: "", tz: "America/Chicago" };
+    openSheet(p.id ? "Edit person" : "Add a person", `<div class="card"><div class="tiny muted" style="margin-bottom:10px">Saved only in your private settings. A birth time is optional; without it the Moon sign is approximate.</div>
+      <label class="tiny muted">Name</label><input id="ppName" value="${esc(p.name)}" maxlength="40">
+      <label class="tiny muted">Birth date</label><input id="ppDate" type="date" value="${esc(p.date)}">
+      <label class="tiny muted">Birth time (optional)</label><input id="ppTime" type="time" value="${p.approx ? "" : esc(p.time)}">
+      <label class="tiny muted">Time zone at birth</label><select id="ppZone">${Object.entries(ZONES).map(([k, v]) => `<option value="${k}" ${k === p.tz ? "selected" : ""}>${v}</option>`).join("")}</select>
+      <div class="btns"><button class="primary" data-act="personSave" data-id="${esc(p.id)}">Save</button></div></div>`);
+  },
+  personSave: b => {
+    const name = $("#ppName").value.trim(), date = $("#ppDate").value, time = $("#ppTime").value, tz = $("#ppZone").value;
+    if (!name || !date) { showErr("Add a name and a birth date."); return; }
+    update("settings", s => { s.people = s.people || []; const rec = { id: b.dataset.id || uid(), name, date, time: time || "12:00", approx: !time, tz }; const i = s.people.findIndex(x => x.id === rec.id); if (i >= 0) s.people[i] = rec; else s.people.push(rec); }); closeSheet();
+  },
+  personDel: b => { update("settings", s => { s.people = (s.people || []).filter(x => x.id !== b.dataset.id); }); },
   astroNew: () => { astroIdx++; renderAstro(); },
   birthOpen: () => {
     const b = state.settings.birth || { date: "", time: "", tz: "America/Chicago", lat: LAT, lon: LON };
@@ -1567,7 +1804,7 @@ function tick() {
   const n = new Date(), h = n.getHours();
   $("#dateLine").textContent = n.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
   $("#greeting").textContent = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + ", " + FIRST_NAME;
-  renderQuote(); renderAstro();
+  renderQuote(); renderAstro(); renderStars();
   if (dKey() !== habitsDay) { subscribeHabits(); rollTop3(); }
 }
 let started = false;
