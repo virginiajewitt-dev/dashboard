@@ -122,6 +122,28 @@ section>.card:nth-of-type(odd){--pc:var(--accent2)}
 .astro .a-text{grid-column:1;font-size:15px;color:var(--ink)}
 .astro .a-nudge{grid-column:1;font-size:14px;color:var(--accent2);font-weight:600}
 .astro .a-btns{grid-row:1/5;grid-column:2;display:flex;flex-direction:column;gap:6px}
+.tl-wrap{max-height:470px;overflow-y:auto;border-radius:10px;margin-top:8px;-webkit-overflow-scrolling:touch}
+.tl-grid{position:relative}
+.tl-h{position:absolute;left:0;right:0;border-top:1px solid var(--line);cursor:pointer}
+.tl-h:hover{background:color-mix(in srgb,var(--soft) 55%,transparent)}
+.tl-lbl{position:absolute;left:0;top:3px;width:46px;font-size:11px;color:var(--muted)}
+.tl-lane{position:absolute;left:50px;right:2px;top:0;bottom:0;pointer-events:none}
+.tl-lane>*{pointer-events:auto}
+.tlb{position:absolute;border-radius:8px;padding:3px 7px;font-size:12.5px;line-height:1.25;overflow:hidden;box-sizing:border-box}
+.tlb b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tlb span{display:block;font-size:11px;color:var(--muted)}
+.tlb.ev{background:color-mix(in srgb,var(--c) 17%,var(--card));border-left:4px solid var(--c)}
+.tlb.tk{background:var(--soft);border-left:4px solid var(--accent);display:flex;gap:6px;align-items:flex-start;cursor:grab}
+.tlb.tk.done{opacity:.55}
+.tlb.tk.done b{text-decoration:line-through}
+.tlb .chk{width:20px;height:20px;min-height:20px;font-size:11px;flex:none;margin-top:1px}
+.tlb .tlt{background:transparent;border:0;padding:0;min-height:0;text-align:left;color:var(--ink);font-weight:400;flex:1;min-width:0}
+.tl-now{position:absolute;left:46px;right:0;height:0;border-top:2px solid var(--danger);z-index:3;pointer-events:none}
+.tl-allday{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.tchip{background:var(--card);border:1px dashed var(--accent);color:var(--ink);border-radius:99px;min-height:0;padding:5px 12px;font-size:13px;font-weight:400;cursor:grab;text-align:left}
+.tchip.missed{border-color:var(--accent2)}
+.tchip.more{border-style:solid;cursor:pointer}
 .gdots{display:flex;gap:2px;min-height:6px}
 .gdots i{width:7px;height:7px;border-radius:2px;background:var(--c)}
 .gold-detail{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft)}
@@ -345,8 +367,9 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
   <section id="today">
     <div class="grid two split">
       <div class="card">
-        <span class="eyebrow">Today's schedule</span>
+        <div class="sec-head" style="margin:0 0 6px"><span class="eyebrow" style="margin:0">Schedule</span><div class="row"><button class="chip" data-act="tlDay" data-v="0" aria-pressed="true">Today</button><button class="chip" data-act="tlDay" data-v="1" aria-pressed="false">Tomorrow</button></div></div>
         <div class="legend" id="legend"></div>
+        <div id="tlTray"></div>
         <div id="todayList"><div class="empty">Loading calendars…</div></div>
         <span class="eyebrow" style="margin-top:14px">Coming up · next 3 days</span>
         <div id="comingUp"></div>
@@ -720,7 +743,7 @@ window.addEventListener("offline", () => { online = false; syncUI(); });
 
 function update(key, fn) { fn(state[key]); persist(key); renderFor(key); }
 function renderFor(key) {
-  ({ todos: () => { renderTodos(); renderTop3(); }, dump: renderDump, top3: () => { renderTop3(); renderTodos(); }, tracker: renderTracker, goals: renderGoals, parents: renderParents, home: renderHome,
+  ({ todos: () => { renderTodos(); renderTop3(); renderTimeline(); }, dump: renderDump, top3: () => { renderTop3(); renderTodos(); renderTimeline(); }, tracker: renderTracker, goals: renderGoals, parents: renderParents, home: renderHome,
      settings: () => { applyTheme(); renderHabits(); renderGoals(); renderTracker(); renderAstro(); renderStars(); renderGoals(); renderMonth(); } })[key]();
 }
 
@@ -1063,6 +1086,103 @@ function renderStars() {
   renderPeople();
 }
 
+/* ---------- daily timeline: calendar events + scheduled to-dos ---------- */
+const TL_PX = 52, TL_MIN = 6 * 60, TL_MAX = 22 * 60;
+let tlDay = 0, tlLen = 30, tsLen = 30, calMsg = "", tlScrollKey = "";
+const fmtMin = m => { const h = Math.floor(m / 60) % 24; return (h % 12 || 12) + ":" + pad(m % 60) + " " + (h < 12 ? "AM" : "PM"); };
+const hourLbl = h => (h % 12 || 12) + (h < 12 ? " AM" : " PM");
+const toHHMM = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+const tlKey = () => dKey(addDays(startOfDay(new Date()), tlDay));
+const tomorrowKey = () => dKey(addDays(startOfDay(new Date()), 1));
+const schedLbl = i => { const d = i.sched.d === dKey() ? "Today" : i.sched.d === tomorrowKey() ? "Tomorrow" : fmtDay(i.sched.d); return d + " " + fmtMin(i.sched.s); };
+function dayEvents(key) {
+  const d0 = new Date(key + "T00:00"), a = d0.getTime(), b = addDays(d0, 1).getTime();
+  return occ(a, b).map(o => o.allDay ? o : Object.assign({}, o, { sm: Math.max(0, Math.round((Math.max(o.start, a) - a) / 60000)), em: Math.min(1440, Math.round((Math.min(o.end, b) - a) / 60000)) }));
+}
+function nextFree(key, len, ex) {
+  const busy = dayEvents(key).filter(o => !o.allDay).map(o => [o.sm, Math.max(o.em, o.sm + 1)])
+    .concat(state.todos.items.filter(i => i.sched && i.sched.d === key && i.id !== ex && !i.done).map(i => [i.sched.s, i.sched.s + i.sched.l])).sort((a, b) => a[0] - b[0]);
+  const n = new Date(); let t = key === dKey() ? Math.max(TL_MIN, Math.ceil((n.getHours() * 60 + n.getMinutes()) / 15) * 15) : 9 * 60;
+  for (let k = 0; k < 40; k++) { const hit = busy.find(([a, b]) => a < t + len && b > t); if (!hit) break; t = Math.ceil(hit[1] / 15) * 15; }
+  return Math.max(0, Math.min(t, 1440 - len));
+}
+const trayItems = () => state.todos.items.filter(i => !i.done && (!i.sched || i.sched.d < dKey())).sort((a, b) => (inT3(b.id) - inT3(a.id)) || (a.due || "9999").localeCompare(b.due || "9999") || a.created - b.created);
+function layoutLanes(bl) {
+  bl.sort((a, b) => a.s - b.s || b.e - a.e); let cl = [], cEnd = -1;
+  const flush = () => { const cols = []; cl.forEach(b => { let c = cols.findIndex(e => e <= b.s); if (c < 0) { c = cols.length; cols.push(b.e); } else cols[c] = b.e; b.col = c; }); cl.forEach(b => { b.cols = cols.length; }); cl = []; };
+  bl.forEach(b => { if (cl.length && b.s >= cEnd) { flush(); cEnd = -1; } cl.push(b); cEnd = Math.max(cEnd, b.e); });
+  if (cl.length) flush(); return bl;
+}
+function placeTask(id, key, s, l) {
+  s = Math.max(0, Math.min(s, 1440 - 5)); l = Math.max(5, Math.min(l, 1440 - s)); tlLen = l;
+  update("todos", st => { const i = st.items.find(x => x.id === id); if (i) i.sched = { d: key, s, l }; });
+}
+function renderTimeline() {
+  const host = $("#todayList"); if (!host || !state.todos || !state.todos.items) return;
+  const key = tlKey(), isToday = tlDay === 0;
+  $$("[data-act=tlDay]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.v === tlDay)));
+  const evs = dayEvents(key), allDay = evs.filter(o => o.allDay), timed = evs.filter(o => !o.allDay);
+  const tasks = state.todos.items.filter(i => i.sched && i.sched.d === key);
+  let from = TL_MIN, to = TL_MAX;
+  timed.forEach(o => { from = Math.min(from, Math.floor(o.sm / 60) * 60); to = Math.max(to, Math.ceil(Math.max(o.em, o.sm + 15) / 60) * 60); });
+  tasks.forEach(i => { from = Math.min(from, Math.floor(i.sched.s / 60) * 60); to = Math.max(to, Math.ceil((i.sched.s + i.sched.l) / 60) * 60); });
+  to = Math.min(1440, to);
+  const blocks = layoutLanes(timed.map(o => ({ k: "ev", s: o.sm, e: Math.max(o.em, o.sm + 20), o })).concat(tasks.map(i => ({ k: "tk", s: i.sched.s, e: i.sched.s + Math.max(i.sched.l, 20), i }))));
+  const y = m => (m - from) / 60 * TL_PX, old = host.querySelector(".tl-wrap"), keep = old ? old.scrollTop : null;
+  let h = `<div class="tl-wrap"><div class="tl-grid" id="tlGrid" data-from="${from}" style="height:${y(to)}px">`;
+  for (let hr = from / 60; hr < to / 60; hr++) h += `<div class="tl-h" data-act="tlSlot" data-m="${hr * 60}" style="top:${y(hr * 60)}px;height:${TL_PX}px" role="button" aria-label="Plan ${hourLbl(hr)}"><span class="tl-lbl">${hourLbl(hr)}</span></div>`;
+  h += `<div class="tl-lane">` + blocks.map(b => {
+    const w = 100 / b.cols, st = `top:${y(b.s)}px;height:${Math.max(20, y(b.e) - y(b.s) - 2)}px;left:calc(${b.col * w}% + 1px);width:calc(${w}% - 3px)`;
+    if (b.k === "ev") return `<div class="tlb ev" style="${st};--c:${calColor(b.o.cal)}"><b>${esc(b.o.summary)}</b><span>${fmtMin(b.o.sm)}</span></div>`;
+    const i = b.i; return `<div class="tlb tk ${i.done ? "done" : ""}" draggable="true" data-id="${i.id}" style="${st}"><button class="chk" data-act="todoToggle" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">✓</button><button class="tlt" data-act="tlEdit" data-id="${i.id}"><b>${esc(i.text)}</b><span>${fmtMin(i.sched.s)} · ${i.sched.l} min</span></button></div>`;
+  }).join("") + `</div>`;
+  if (isToday) { const n = new Date(), nm = n.getHours() * 60 + n.getMinutes(); if (nm >= from && nm <= to) h += `<div class="tl-now" style="top:${y(nm)}px"></div>`; }
+  h += `</div></div>`;
+  host.innerHTML = (calMsg ? `<div class="empty">${calMsg}</div>` : "")
+    + (allDay.length ? `<div class="tl-allday">${allDay.map(o => `<span class="mchip" style="--c:${calColor(o.cal)};display:inline-block">${esc(o.summary)}</span>`).join("")}</div>` : "")
+    + (!timed.length && !tasks.length ? `<div class="tiny muted" style="margin-top:6px">Nothing planned yet. Tap an hour, or pick a to-do above.</div>` : "") + h;
+  const wrap = host.querySelector(".tl-wrap"), sk = key + ":" + from;
+  if (keep !== null && tlScrollKey === sk) wrap.scrollTop = keep;
+  else { const n = new Date(); wrap.scrollTop = Math.max(0, y(isToday ? Math.max(from, n.getHours() * 60 - 60) : Math.max(from, 8 * 60)) - 4); tlScrollKey = sk; }
+  const tr = trayItems();
+  $("#tlTray").innerHTML = tr.length ? `<div class="tiny muted" style="margin-top:4px">To place · tap one, or drag it onto the timeline</div><div class="tchips">${tr.slice(0, 8).map(i => `<button class="tchip ${i.sched ? "missed" : ""}" draggable="true" data-id="${i.id}" data-act="tlPick">${inT3(i.id) ? "⭐ " : ""}${esc(i.text.length > 34 ? i.text.slice(0, 33) + "…" : i.text)}</button>`).join("")}${tr.length > 8 ? `<button class="tchip more" data-act="tlTrayAll">+${tr.length - 8} more</button>` : ""}</div>`
+    : `<div class="tiny muted" style="margin-top:4px">${state.todos.items.some(i => !i.done) ? "Everything open has a time. Nice." : "No open to-dos. Add one below, then place it here."}</div>`;
+}
+function schedSheet(i) {
+  if (!i) return;
+  const live = i.sched && i.sched.d >= dKey(), key = live ? i.sched.d : tlKey(), t0 = dKey(), tm = tomorrowKey();
+  tsLen = live ? i.sched.l : tlLen;
+  const time = live ? toHHMM(i.sched.s) : toHHMM(nextFree(key, tsLen, i.id)), lens = [15, 30, 45, 60, 90, 120], lb = v => v < 60 ? v + " min" : v === 60 ? "1 hr" : v / 60 + " hr";
+  openSheet(live ? "Change the time" : "Give it a time", `<div class="card"><div style="font-size:18px;margin:0 0 10px"><b>${esc(i.text)}</b></div>
+    <label class="tiny muted">Day</label><select id="tsDay"><option value="${t0}" ${key === t0 ? "selected" : ""}>Today</option><option value="${tm}" ${key === tm ? "selected" : ""}>Tomorrow</option></select>
+    <label class="tiny muted">Start time</label><div class="btns"><button class="ghost small" data-act="tsNudge" data-v="-15">−15</button><input id="tsTime" type="time" value="${time}" step="300" style="max-width:150px"><button class="ghost small" data-act="tsNudge" data-v="15">+15</button><button class="ghost small" data-act="tsFree" data-id="${i.id}">Next free slot</button></div>
+    <label class="tiny muted">How long</label><div class="btns">${lens.map(v => `<button class="chip" data-act="tsLen" data-v="${v}" aria-pressed="${v === tsLen}">${lb(v)}</button>`).join("")}<input id="tsCustom" type="number" min="5" max="480" placeholder="custom min" value="${lens.includes(tsLen) ? "" : tsLen}" style="width:120px"></div>
+    <div class="btns"><button class="primary" data-act="tlSave" data-id="${i.id}">${live ? "Save" : "Schedule it"}</button>${live ? `<button class="ghost" data-act="tlDone" data-id="${i.id}">${i.done ? "Undo done" : "Mark done ✓"}</button><button class="ghost" data-act="tlUnsched" data-id="${i.id}">Remove time</button>` : ""}</div></div>`);
+}
+function slotSheet(m) {
+  const tr = trayItems().slice(0, 8);
+  openSheet("Plan " + fmtMin(m), `<div class="card"><div class="tiny muted" style="margin-bottom:8px">Pick a to-do for ${fmtMin(m)} (${tlLen} min), or add a new one.</div>${tr.map(i => `<button class="swap" data-act="tlPlace" data-id="${i.id}" data-m="${m}">${inT3(i.id) ? "⭐ " : ""}${esc(i.text)}</button>`).join("") || `<div class="empty">Nothing waiting to be placed.</div>`}
+    <label class="tiny muted">New to-do at this time</label><div class="btns"><input id="slNew" type="text" maxlength="160" placeholder="What needs doing?"><button class="primary" data-act="tlNew" data-m="${m}">Add</button></div></div>`);
+}
+function morningSheet() {
+  const t = dKey(), missed = state.todos.items.filter(i => !i.done && i.sched && i.sched.d < t);
+  if (!missed.length) { closeSheet(); return; }
+  openSheet("Yesterday's plan", `<div class="card"><div class="tiny muted" style="margin-bottom:8px">These had a time but didn't get done. Where should each one go?</div>${missed.map(i => `<div class="person"><div style="font-size:16px"><b>${esc(i.text)}</b><div class="tiny muted">was ${esc(fmtDay(i.sched.d))} at ${fmtMin(i.sched.s)}</div></div><div class="btns"><button class="small" data-act="mgMove" data-id="${i.id}" data-w="0">Today</button><button class="small" data-act="mgMove" data-id="${i.id}" data-w="1">Tomorrow</button><button class="small ghost" data-act="mgMove" data-id="${i.id}" data-w="t">Back to the list</button></div></div>`).join("")}</div>`);
+}
+function maybeMorning() {
+  if (!state.todos || !state.todos.items || !state.home) return;
+  const t = dKey(); if (state.home.schedSeen === t || !$("#sheet").hidden || !$("#parentsPanel").hidden) return;
+  if (!state.todos.items.some(i => !i.done && i.sched && i.sched.d < t)) return;
+  homeUpd(h => { h.schedSeen = t; }); morningSheet();
+}
+document.addEventListener("dragstart", e => { const el = e.target.closest && e.target.closest("[data-id][draggable=true]"); if (!el) return; e.dataTransfer.setData("text/plain", "T:" + el.dataset.id); e.dataTransfer.effectAllowed = "move"; });
+document.addEventListener("dragover", e => { if (e.target.closest && (e.target.closest("#tlGrid") || e.target.closest("#tlTray"))) e.preventDefault(); });
+document.addEventListener("drop", e => {
+  const tx = e.dataTransfer.getData("text/plain"); if (!tx.startsWith("T:")) return; const id = tx.slice(2), it = state.todos.items.find(x => x.id === id), g = e.target.closest("#tlGrid");
+  if (g) { e.preventDefault(); const r = g.getBoundingClientRect(), len = it && it.sched && it.sched.d >= dKey() ? it.sched.l : tlLen, m = Math.round(((e.clientY - r.top) / TL_PX * 60 + (+g.dataset.from)) / 15) * 15; placeTask(id, tlKey(), Math.max(0, Math.min(m, 1440 - len)), len); return; }
+  if (e.target.closest("#tlTray")) { e.preventDefault(); update("todos", st => { const i = st.items.find(x => x.id === id); if (i) delete i.sched; }); }
+});
+
 /* ---------- calendars ---------- */
 let calData = {}, calNames = [], calNote = "";
 function demoICS() {
@@ -1141,13 +1261,13 @@ async function loadCalendars() {
       calNote = "Calendars updated " + fmtTime(Date.now()); ingestCalendars(raw); calLoading = false; return;
     } catch (e) {
       lastErr = e;
-      if (!Object.keys(calData).length) $("#todayList").innerHTML = `<div class="empty">Waking up your calendars… (try ${n + 2} of ${waits.length})</div>`;
+      if (!Object.keys(calData).length) { calMsg = `Waking up your calendars… (try ${n + 2} of ${waits.length})`; renderTimeline(); }
     }
   }
   calLoading = false;
   const why = lastErr && /load failed|failed to fetch|abort|network/i.test(lastErr.message) ? "the calendar helper didn't answer in time" : (lastErr && lastErr.message) || "unknown problem";
   if (Object.keys(calData).length) { calNote = "Showing saved calendars (" + why + ")"; $("#calNote").textContent = calNote; return; }
-  $("#todayList").innerHTML = `<div class="empty">Couldn't load calendars: ${esc(why)}. <button class="small" data-act="refresh">Try again</button></div>`;
+  calMsg = `Couldn't load calendars: ${esc(why)}. <button class="small" data-act="refresh">Try again</button>`; renderTimeline();
 }
 function occ(a, b) {
   return Object.entries(calData).flatMap(([n, evs]) => ICS.expand(evs, a, b, n))
@@ -1176,9 +1296,8 @@ function renderMonth() {
 function renderCalendars() {
   const names = calNames.length ? calNames : Object.keys(CAL_COLORS);
   $("#legend").innerHTML = names.map(n => `<span class="lg" style="--c:${calColor(n)}"><i></i>${esc(n)}</span>`).join("");
-  const d0 = startOfDay(new Date()), now = Date.now();
-  const today = occ(d0.getTime(), addDays(d0, 1).getTime());
-  $("#todayList").innerHTML = today.length ? today.map(o => evRow(o, now)).join("") : `<div class="empty">Nothing on the calendar today. 🌿</div>`;
+  const d0 = startOfDay(new Date());
+  calMsg = ""; renderTimeline();
   const up = occ(addDays(d0, 1).getTime(), addDays(d0, 4).getTime());
   $("#comingUp").innerHTML = up.length ? up.slice(0, 8).map(o => `<div class="cu" style="border-left:4px solid ${calColor(o.cal)};padding-left:8px"><b>${esc(new Date(o.start).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}</b>${o.allDay ? "All day" : esc(fmtTime(o.start))} · ${esc(o.summary)}</div>`).join("") : `<div class="tiny muted">Nothing scheduled in the next 3 days.</div>`;
   $("#calNote").textContent = calNote;
@@ -1211,7 +1330,7 @@ const t3Done = i => { const t = t3Todo(i); return t ? !!t.done : !!i.done; };
 const t3Text = i => { const t = t3Todo(i); return t ? t.text : i.text; };
 const mvBtns = (act, id, n, len) => `<button class="mv" data-act="${act}" data-id="${id}" data-d="-1" aria-label="Move up" ${n === 0 ? "disabled" : ""}>▲</button><button class="mv" data-act="${act}" data-id="${id}" data-d="1" aria-label="Move down" ${n === len - 1 ? "disabled" : ""}>▼</button>`;
 const inT3 = id => state.top3.items.some(x => x.todoId === id);
-const todoRow = (i, pre = "", arrows = "") => { const d = dueInfo(i.due); return `<div class="todo ${i.done ? "done" : ""}">${pre}<button class="chk" data-act="todoToggle" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">✓</button><div class="tt">${esc(i.text)}${d && !i.done ? `<span class="due ${d.cls}">${esc(d.lbl)}</span>` : ""}</div>${i.done ? "" : `<button class="x" data-act="focusTodo" data-id="${i.id}" title="Start here" aria-label="Start here">▶</button>${arrows}<button class="small t3btn ${inT3(i.id) ? "out" : ""}" data-act="todoStar" data-id="${i.id}">${inT3(i.id) ? "↓ To list" : "☆ Top 3"}</button><button class="x" data-act="todoEdit" data-id="${i.id}" aria-label="Edit">✎</button>`}<button class="x" data-act="todoDel" data-id="${i.id}" aria-label="Delete">✕</button></div>`; };
+const todoRow = (i, pre = "", arrows = "") => { const d = dueInfo(i.due); return `<div class="todo ${i.done ? "done" : ""}">${pre}<button class="chk" data-act="todoToggle" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">✓</button><div class="tt">${esc(i.text)}${d && !i.done ? `<span class="due ${d.cls}">${esc(d.lbl)}</span>` : ""}${i.sched && !i.done && i.sched.d >= dKey() ? `<span class="due">🕒 ${esc(schedLbl(i))}</span>` : ""}</div>${i.done ? "" : `<button class="x" data-act="focusTodo" data-id="${i.id}" title="Start here" aria-label="Start here">▶</button>${arrows}<button class="small t3btn ${inT3(i.id) ? "out" : ""}" data-act="todoStar" data-id="${i.id}">${inT3(i.id) ? "↓ To list" : "☆ Top 3"}</button><button class="x" data-act="tlPick" data-id="${i.id}" aria-label="Give it a time" title="Give it a time">🕒</button><button class="x" data-act="todoEdit" data-id="${i.id}" aria-label="Edit">✎</button>`}<button class="x" data-act="todoDel" data-id="${i.id}" aria-label="Delete">✕</button></div>`; };
 function renderTop3() {
   const it = state.top3.items;
   const rows = it.map((x, n) => {
@@ -1549,6 +1668,25 @@ const ACT = {
     update("settings", s => { s.people = s.people || []; const rec = { id: b.dataset.id || uid(), name, date, time: time || "12:00", approx: !time, tz }; const i = s.people.findIndex(x => x.id === rec.id); if (i >= 0) s.people[i] = rec; else s.people.push(rec); }); closeSheet();
   },
   personDel: b => { update("settings", s => { s.people = (s.people || []).filter(x => x.id !== b.dataset.id); }); },
+  tlDay: b => { tlDay = +b.dataset.v; tlScrollKey = ""; renderTimeline(); },
+  tlPick: b => schedSheet(state.todos.items.find(x => x.id === b.dataset.id)),
+  tlEdit: b => schedSheet(state.todos.items.find(x => x.id === b.dataset.id)),
+  tlSlot: b => slotSheet(+b.dataset.m),
+  tlPlace: b => { placeTask(b.dataset.id, tlKey(), +b.dataset.m, tlLen); closeSheet(); },
+  tlNew: b => { const t = $("#slNew").value.trim(); if (!t) { showErr("Type what needs doing first."); return; } const id = uid(); update("todos", st => st.items.push({ id, text: t, section: SECTIONS[0], due: "", done: false, created: Date.now() })); placeTask(id, tlKey(), +b.dataset.m, tlLen); closeSheet(); },
+  tlTrayAll: () => openSheet("To place", `<div class="card">${trayItems().map(i => `<button class="swap" data-act="tlPick" data-id="${i.id}">${inT3(i.id) ? "⭐ " : ""}${esc(i.text)}</button>`).join("")}</div>`),
+  tsLen: b => { tsLen = +b.dataset.v; $$("[data-act=tsLen]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); const c = $("#tsCustom"); if (c) c.value = ""; },
+  tsFree: b => { const len = num($("#tsCustom").value) || tsLen; $("#tsTime").value = toHHMM(nextFree($("#tsDay").value, len, b.dataset.id)); },
+  tsNudge: b => { const [h, m] = ($("#tsTime").value || "09:00").split(":").map(Number); $("#tsTime").value = toHHMM(Math.max(0, Math.min(1439, h * 60 + m + (+b.dataset.v)))); },
+  tlSave: b => { const tv = $("#tsTime").value; if (!tv) { showErr("Pick a start time first."); return; } const [h, m] = tv.split(":").map(Number); placeTask(b.dataset.id, $("#tsDay").value, h * 60 + m, num($("#tsCustom").value) || tsLen); closeSheet(); },
+  tlUnsched: b => { update("todos", st => { const i = st.items.find(x => x.id === b.dataset.id); if (i) delete i.sched; }); closeSheet(); },
+  tlDone: b => { closeSheet(); ACT.todoToggle(b); },
+  mgMove: b => {
+    const i = state.todos.items.find(x => x.id === b.dataset.id); if (!i) return; const w = b.dataset.w;
+    if (w === "t") update("todos", st => { delete st.items.find(x => x.id === b.dataset.id).sched; });
+    else { const key = w === "0" ? dKey() : tomorrowKey(), l = i.sched ? i.sched.l : 30; placeTask(i.id, key, nextFree(key, l, i.id), l); }
+    morningSheet();
+  },
   astroNew: () => { astroIdx++; renderAstro(); },
   birthOpen: () => {
     const b = state.settings.birth || { date: "", time: "", tz: "America/Chicago", lat: LAT, lon: LON };
@@ -1804,7 +1942,7 @@ function tick() {
   const n = new Date(), h = n.getHours();
   $("#dateLine").textContent = n.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
   $("#greeting").textContent = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + ", " + FIRST_NAME;
-  renderQuote(); renderAstro(); renderStars();
+  renderQuote(); renderAstro(); renderStars(); maybeMorning();
   if (dKey() !== habitsDay) { subscribeHabits(); rollTop3(); }
 }
 let started = false;
