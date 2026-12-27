@@ -438,6 +438,12 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
 #tabbar button{font-size:10px}
 @media(min-width:900px){#tabbar button{font-size:12px;min-height:58px}}
 .mgrid{gap:4px}.mcell{min-height:72px;padding:4px 5px}
+.who{font:700 11px Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);flex:none}
+.ks-h{display:flex;justify-content:space-between;align-items:center;min-height:24px}
+.ks .snr{border-left-width:4px}
+.ks .step .due{margin-left:6px}
+@media(max-width:760px){.kgrid{grid-template-columns:1fr}}
+.ks-h{margin-bottom:6px}.ks-h button{min-height:30px!important}
 </style>
 </head>
 <body>
@@ -1455,6 +1461,7 @@ function renderMonth() {
 }
 function renderCalendars() {
   try { renderSnap(); } catch (e) {}
+  try { renderKids(); } catch (e) {}
   const names = calNames.length ? calNames : Object.keys(CAL_COLORS);
   $("#legend").innerHTML = names.map(n => `<span class="lg" style="--c:${calColor(n)}"><i></i>${esc(n)}</span>`).join("");
   const d0 = startOfDay(new Date());
@@ -2100,14 +2107,56 @@ function focusTick() {
 const TABS = ["home", "plan", "life", "parents", "kids", "biz", "me"];
 
 /* ---------- kids & family (names live only in your private Firebase, never in this file) ---------- */
+let kidView = "all";
+const kidFirst = k => String(k.name || "").trim().split(/\s+/)[0];
+const kidRx = k => new RegExp("\\b" + kidFirst(k).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i");
+function kidCal(days) {
+  const a = startOfDay(new Date()).getTime(), now = Date.now(), out = [];
+  Object.keys(calData).forEach(cal => { const evs = calData[cal]; if (!evs) return;
+    try { ICS.expand(evs, a, a + days * DAY, cal).forEach(o => { if (!o.allDay && o.end < now) return; out.push({ o, cal, txt: (o.summary || "") + " " + (o.location || "") }); }); } catch (e) {} });
+  return out.sort((x, y) => x.o.start - y.o.start);
+}
+const kidWhen = o => new Date(o.start).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) + (o.allDay ? "" : " · " + fmtTime(o.start));
 function renderKids() {
   const el = $("#kidsBody"); if (!el) return;
   const K = state.settings.kids || [];
   if (!K.length) { el.innerHTML = `<div class="card"><div style="font-weight:600">Add your family once.</div><div class="muted tiny" style="margin:4px 0 10px">Names are saved only in your private account, never in the page code.</div><button class="primary" data-act="kidsAdd">＋ Add people</button></div>`; return; }
-  const groups = []; K.forEach(k => { const g = k.grp || ""; let G = groups.find(x => x.g === g && g); if (!G) { G = { g, list: [] }; groups.push(G); } G.list.push(k); });
-  const card = k => { const T = k.todos || [], open = T.filter(t => !t.done);
-    return `<div class="card kid"><div class="kid-h"><b>${esc(k.name)}</b>${k.minor ? `<span class="due">under 18</span>` : ""}<span class="muted tiny" style="margin-left:auto">${open.length ? open.length + " open" : ""}</span><button class="x" data-act="kidEdit" data-id="${k.id}" aria-label="Edit ${esc(k.name)}">✎</button></div>${k.note ? `<div class="muted tiny kid-n">${esc(k.note)}</div>` : ""}${T.map(t => `<div class="step ${t.done ? "done" : ""}"><button class="chk" data-act="kidTodoToggle" data-id="${k.id}" data-t="${t.id}" aria-pressed="${!!t.done}" aria-label="Done">✓</button><span>${esc(t.text)}</span><button class="x" data-act="kidTodoDel" data-id="${k.id}" data-t="${t.id}" aria-label="Remove">✕</button></div>`).join("")}<div class="row" style="margin-top:6px"><input data-kin="${k.id}" type="text" maxlength="140" placeholder="Add for ${esc(k.name)}…" aria-label="Add for ${esc(k.name)}"><button class="small" data-act="kidTodoAdd" data-id="${k.id}">Add</button></div></div>`; };
-  el.innerHTML = groups.map(G => `${G.g ? `<div class="kid-g">${esc(G.g)}</div>` : ""}<div class="kgrid">${G.list.map(card).join("")}</div>`).join("");
+  if (kidView !== "all" && !K.find(k => k.id === kidView)) kidView = "all";
+  const bbRx = /basketball/i, cal = kidCal(60), today = dKey();
+  const appts = k => cal.filter(x => kidRx(k).test(x.txt) && !bbRx.test(x.txt));
+  const bbCal = k => cal.filter(x => bbRx.test(x.txt) && (kidRx(k).test(x.txt) || !K.some(j => kidRx(j).test(x.txt))));
+  const bbAll = k => { const m = (k.games || []).filter(g => g.d >= today).map(g => ({ t: new Date(g.d + "T" + (g.time || "00:00")).getTime(), h: `<div class="snr"><span class="tn">${esc(g.opp ? "vs " + g.opp : "Game")}${g.where ? ` <span class="muted tiny">· ${esc(g.where)}</span>` : ""}</span><span class="stm">${esc(new Date(g.d + "T00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}${g.time ? " · " + esc(new Date("2000-01-01T" + g.time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) : ""}</span><button class="x" data-act="gameDel" data-id="${k.id}" data-g="${g.id}" aria-label="Remove game">✕</button></div>` }));
+    const c = bbCal(k).map(x => ({ t: x.o.start, h: evRow(x) })); return m.concat(c).sort((x, y) => x.t - y.t); };
+  const evRow = (x, who) => `<div class="snr ev" style="--c:${calColor(x.o.cal || x.cal)}">${who ? `<span class="who">${esc(who)}</span>` : ""}<span class="tn">${esc(x.o.summary)}</span><span class="stm">${esc(kidWhen(x.o))}</span></div>`;
+  const sec = (title, body, btn) => `<div class="card ks"><div class="ks-h"><span class="eyebrow">${title}</span>${btn || ""}</div>${body}</div>`;
+  const none = t => `<div class="muted tiny" style="padding:4px 0">${t}</div>`;
+  const giftRows = k => (k.gifts || []).map(g => `<div class="step ${g.done ? "done" : ""}"><button class="chk" data-act="giftToggle" data-id="${k.id}" data-g="${g.id}" aria-pressed="${!!g.done}" aria-label="Got it">✓</button><span>${esc(g.text)}${g.occ ? ` <span class="due">${esc(g.occ)}</span>` : ""}</span><button class="x" data-act="giftDel" data-id="${k.id}" data-g="${g.id}" aria-label="Remove">✕</button></div>`).join("");
+  const todoRows = k => (k.todos || []).map(t => `<div class="step ${t.done ? "done" : ""}"><button class="chk" data-act="kidTodoToggle" data-id="${k.id}" data-t="${t.id}" aria-pressed="${!!t.done}" aria-label="Done">✓</button><span>${esc(t.text)}</span><button class="x" data-act="kidTodoDel" data-id="${k.id}" data-t="${t.id}" aria-label="Remove">✕</button></div>`).join("");
+  const chips = `<div class="chips" style="margin-top:0"><button class="chip" data-act="kidView" data-v="all" aria-pressed="${kidView === "all"}">Everyone</button>${K.map(k => `<button class="chip" data-act="kidView" data-v="${k.id}" aria-pressed="${kidView === k.id}">${esc(k.name)}</button>`).join("")}</div>`;
+  let body;
+  if (kidView === "all") {
+    const ap = []; K.forEach(k => appts(k).forEach(x => ap.push({ x, who: kidFirst(k) }))); ap.sort((a, b) => a.x.o.start - b.x.o.start);
+    const bb = []; K.filter(k => k.bb).forEach(k => bbAll(k).forEach(r => bb.push({ t: r.t, h: r.h.replace('<span class="tn">', `<span class="who">${esc(kidFirst(k))}</span><span class="tn">`) })));
+    bb.sort((a, b) => a.t - b.t);
+    const gifts = K.map(k => (k.gifts || []).length ? `<div class="kid-g" style="margin:6px 0 0">${esc(k.name)}</div>${giftRows(k)}` : "").join("");
+    const todos = K.map(k => (k.todos || []).filter(t => !t.done).length ? `<div class="kid-g" style="margin:6px 0 0">${esc(k.name)}</div>${todoRows(k)}` : "").join("");
+    body = `<div class="kgrid">
+      ${sec("Coming up · next 60 days", ap.length ? ap.slice(0, 10).map(r => evRow(r.x, r.who)).join("") + (ap.length > 10 ? none(`+${ap.length - 10} more`) : "") : none("Nothing on your calendars with their names yet. Put a name in the event title, like “Luke dentist”."))}
+      ${sec("🏀 Basketball", K.some(k => k.bb) ? (bb.length ? bb.slice(0, 8).map(r => r.h).join("") : none("No games or practices yet. Add them from each player's page, or put “basketball” in a calendar event.")) : none("Mark players on their ✎ edit screen."))}
+      ${sec("🎁 Gift ideas", (gifts || none("No ideas yet.")) + `<div class="row" style="margin-top:8px"><select id="giftWho" style="width:auto;max-width:42%">${K.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join("")}</select><input id="giftText" type="text" maxlength="140" placeholder="Gift idea…" aria-label="Gift idea"><button class="small" data-act="giftAddAll">Add</button></div>`)}
+      ${sec("To-dos", todos || none("Nothing open."))}
+    </div>`;
+  } else {
+    const k = K.find(x => x.id === kidView), ap = appts(k), bb = k.bb ? bbAll(k) : [];
+    body = `<div class="card kid"><div class="kid-h"><b>${esc(k.name)}</b>${k.minor ? `<span class="due">under 18</span>` : ""}${k.grp ? `<span class="muted tiny">${esc(k.grp)}</span>` : ""}<button class="x" style="margin-left:auto" data-act="kidEdit" data-id="${k.id}" aria-label="Edit ${esc(k.name)}">✎</button></div>${k.note ? `<div class="muted tiny kid-n">${esc(k.note)}</div>` : ""}</div>
+    <div class="kgrid" style="margin-top:10px">
+      ${sec("Appointments & events", ap.length ? ap.slice(0, 12).map(x => evRow(x)).join("") : none(`Nothing yet. Put “${esc(kidFirst(k))}” in a calendar event title and it shows here.`))}
+      ${k.bb ? sec("🏀 Basketball", (bb.length ? bb.map(r => r.h).join("") : none("No games yet.")), `<button class="small ghost" data-act="gameAdd" data-id="${k.id}">＋ Game</button>`) : ""}
+      ${sec("🎁 Gift ideas", (giftRows(k) || none("No ideas yet.")) + `<div class="row" style="margin-top:8px"><input data-gin="${k.id}" type="text" maxlength="140" placeholder="Gift idea…" aria-label="Gift idea"><input data-gocc="${k.id}" type="text" maxlength="30" placeholder="For…" aria-label="Occasion" style="max-width:34%"><button class="small" data-act="giftAdd" data-id="${k.id}">Add</button></div>`)}
+      ${sec("To-dos", todoRows(k) + `<div class="row" style="margin-top:6px"><input data-kin="${k.id}" type="text" maxlength="140" placeholder="Add for ${esc(k.name)}…" aria-label="Add for ${esc(k.name)}"><button class="small" data-act="kidTodoAdd" data-id="${k.id}">Add</button></div>`)}
+    </div>`;
+  }
+  el.innerHTML = chips + body;
 }
 const kidUpd = fn => update("settings", s => { s.kids = s.kids || []; fn(s.kids); });
 Object.assign(ACT, {
@@ -2115,13 +2164,25 @@ Object.assign(ACT, {
   kidsSave: () => { const lines = ($("#kidsLines").value || "").split("\n").map(x => x.trim()).filter(Boolean); if (!lines.length) return;
     kidUpd(K => lines.forEach(l => { const p = l.split("|").map(x => x.trim()); if (p[0]) K.push({ id: uid(), name: p[0], grp: p[1] || "", minor: /^minor|under/i.test(p[2] || ""), note: "", todos: [] }); })); closeSheet(); },
   kidEdit: b => { const k = (state.settings.kids || []).find(x => x.id === b.dataset.id); if (!k) return;
-    openSheet(k.name, `<div class="card"><span class="eyebrow">Name</span><input id="keName" type="text" value="${esc(k.name)}" maxlength="60"><span class="eyebrow" style="margin-top:10px;display:block">Group (optional)</span><input id="keGrp" type="text" value="${esc(k.grp || "")}" maxlength="60" placeholder="e.g. Kaleb's family"><label class="row" style="margin-top:10px;gap:8px"><input id="keMinor" type="checkbox" style="width:auto;min-height:0" ${k.minor ? "checked" : ""}> Under 18</label><span class="eyebrow" style="margin-top:10px;display:block">Note</span><textarea id="keNote" maxlength="300" placeholder="A line to remember…">${esc(k.note || "")}</textarea><div class="btns"><button class="primary" data-act="kidSave" data-id="${k.id}">Save</button><button data-act="kidDel" data-id="${k.id}">Remove person</button></div></div>`); },
-  kidSave: b => { const n = $("#keName").value.trim(); if (!n) return; kidUpd(K => { const k = K.find(x => x.id === b.dataset.id); if (k) { k.name = n; k.grp = $("#keGrp").value.trim(); k.minor = $("#keMinor").checked; k.note = $("#keNote").value.trim(); } }); closeSheet(); },
-  kidDel: b => { if (!confirm("Remove this person and their list?")) return; kidUpd(K => { const i = K.findIndex(x => x.id === b.dataset.id); if (i >= 0) K.splice(i, 1); }); closeSheet(); },
+    openSheet(k.name, `<div class="card"><span class="eyebrow">Name</span><input id="keName" type="text" value="${esc(k.name)}" maxlength="60"><span class="eyebrow" style="margin-top:10px;display:block">Group (optional)</span><input id="keGrp" type="text" value="${esc(k.grp || "")}" maxlength="60" placeholder="e.g. Kaleb's family"><label class="row" style="margin-top:10px;gap:8px"><input id="keMinor" type="checkbox" style="width:auto;min-height:0" ${k.minor ? "checked" : ""}> Under 18</label><label class="row" style="margin-top:6px;gap:8px"><input id="keBb" type="checkbox" style="width:auto;min-height:0" ${k.bb ? "checked" : ""}> Plays basketball</label><span class="eyebrow" style="margin-top:10px;display:block">Note</span><textarea id="keNote" maxlength="300" placeholder="A line to remember…">${esc(k.note || "")}</textarea><div class="btns"><button class="primary" data-act="kidSave" data-id="${k.id}">Save</button><button data-act="kidDel" data-id="${k.id}">Remove person</button></div></div>`); },
+  kidSave: b => { const n = $("#keName").value.trim(); if (!n) return; kidUpd(K => { const k = K.find(x => x.id === b.dataset.id); if (k) { k.name = n; k.grp = $("#keGrp").value.trim(); k.minor = $("#keMinor").checked; k.bb = $("#keBb").checked; k.note = $("#keNote").value.trim(); } }); closeSheet(); },
+  kidDel: b => { if (!confirm("Remove this person and their list?")) return; kidUpd(K => { const i = K.findIndex(x => x.id === b.dataset.id); if (i >= 0) K.splice(i, 1); }); kidView = "all"; closeSheet(); },
   kidTodoAdd: b => { const inp = document.querySelector(`[data-kin="${b.dataset.id}"]`), t = inp && inp.value.trim(); if (!t) { inp && inp.focus(); return; } kidUpd(K => { const k = K.find(x => x.id === b.dataset.id); if (k) (k.todos = k.todos || []).push({ id: uid(), text: t, done: false }); }); },
   kidTodoToggle: b => kidUpd(K => { const k = K.find(x => x.id === b.dataset.id), t = k && (k.todos || []).find(x => x.id === b.dataset.t); if (t) { t.done = !t.done; if (t.done) cheer && cheer(); } }),
   kidTodoDel: b => kidUpd(K => { const k = K.find(x => x.id === b.dataset.id); if (k) k.todos = (k.todos || []).filter(x => x.id !== b.dataset.t); })
 });
+Object.assign(ACT, {
+  kidView: b => { kidView = b.dataset.v; renderKids(); },
+  giftAdd: b => { const id = b.dataset.id, t = document.querySelector(`[data-gin="${id}"]`), o = document.querySelector(`[data-gocc="${id}"]`), txt = t && t.value.trim(); if (!txt) { t && t.focus(); return; } kidUpd(K => { const k = K.find(x => x.id === id); if (k) (k.gifts = k.gifts || []).push({ id: uid(), text: txt, occ: o ? o.value.trim() : "", done: false }); }); },
+  giftAddAll: () => { const id = $("#giftWho").value, txt = $("#giftText").value.trim(); if (!txt) { $("#giftText").focus(); return; } kidUpd(K => { const k = K.find(x => x.id === id); if (k) (k.gifts = k.gifts || []).push({ id: uid(), text: txt, occ: "", done: false }); }); },
+  giftToggle: b => kidUpd(K => { const k = K.find(x => x.id === b.dataset.id), g = k && (k.gifts || []).find(x => x.id === b.dataset.g); if (g) g.done = !g.done; }),
+  giftDel: b => kidUpd(K => { const k = K.find(x => x.id === b.dataset.id); if (k) k.gifts = (k.gifts || []).filter(x => x.id !== b.dataset.g); }),
+  gameAdd: b => openSheet("Add a game", `<div class="card"><span class="eyebrow">Date</span><input id="gdDate" type="date"><span class="eyebrow" style="margin-top:10px;display:block">Time (optional)</span><input id="gdTime" type="time"><span class="eyebrow" style="margin-top:10px;display:block">Opponent (optional)</span><input id="gdOpp" type="text" maxlength="60"><span class="eyebrow" style="margin-top:10px;display:block">Where (optional)</span><input id="gdWhere" type="text" maxlength="60"><div class="btns"><button class="primary" data-act="gameSave" data-id="${b.dataset.id}">Save game</button></div></div>`),
+  gameSave: b => { const d = $("#gdDate").value; if (!d) { $("#gdDate").focus(); return; } kidUpd(K => { const k = K.find(x => x.id === b.dataset.id); if (k) (k.games = k.games || []).push({ id: uid(), d, time: $("#gdTime").value, opp: $("#gdOpp").value.trim(), where: $("#gdWhere").value.trim() }); }); closeSheet(); },
+  gameDel: b => kidUpd(K => { const k = K.find(x => x.id === b.dataset.id); if (k) k.games = (k.games || []).filter(x => x.id !== b.dataset.g); })
+});
+document.addEventListener("keydown", e => { const d = e.target.dataset || {}; if (e.key !== "Enter") return;
+  if (d.gin) { e.preventDefault(); ACT.giftAdd({ dataset: { id: d.gin } }); } else if (d.gocc) { e.preventDefault(); ACT.giftAdd({ dataset: { id: d.gocc } }); } else if (e.target.id === "giftText") { e.preventDefault(); ACT.giftAddAll(); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.kin) { e.preventDefault(); ACT.kidTodoAdd({ dataset: { id: e.target.dataset.kin } }); } });
 document.addEventListener("click", e => { const m = $("#gearMenu"); if (m && !m.hidden && !e.target.closest("#gearMenu,.gear")) m.hidden = true; });
 function showTab(t) {
