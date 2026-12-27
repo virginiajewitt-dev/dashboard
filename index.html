@@ -43,17 +43,46 @@ button:active{transform:scale(.97)}
 .jump{display:flex;gap:8px;overflow-x:auto;padding:calc(env(safe-area-inset-top) + 8px) 0 14px;margin-top:calc(-1 * env(safe-area-inset-top));scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
 .jump a{white-space:nowrap;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);padding:8px 14px;border-radius:99px;font-size:14px;font-weight:600}
 .split{align-items:start}
-#board{display:flex;flex-direction:column;gap:16px}
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+#tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;background:transparent;border:0;border-radius:12px;min-height:50px;padding:4px 0;font-size:11px;font-weight:600;color:var(--muted);position:relative}
+#tabbar button .ti{font-size:20px;line-height:1.1}
+#tabbar button[aria-selected=true]{color:var(--accent);background:var(--soft)}
+.bdg{position:absolute;top:2px;left:calc(50% + 6px);background:var(--danger);color:#fff;border-radius:99px;font-size:10px;line-height:1;padding:3px 6px;min-width:8px}
+.wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+@media(min-width:900px){
+ #tabbar{top:0;bottom:0;right:auto;width:92px;flex-direction:column;justify-content:flex-start;gap:6px;border-top:0;border-right:1px solid var(--line);padding:calc(18px + env(safe-area-inset-top)) 6px 12px}
+ #tabbar button{flex:none;min-height:64px;font-size:12px}
+ body{padding-left:calc(92px + env(safe-area-inset-left))}
+ .wrap{padding-bottom:60px}
+}
+.snapadd{display:flex;gap:8px;padding:10px 12px}.snapadd input{flex:1;min-width:0}
+.snr{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);border-left:4px solid transparent;font-size:15px}
+.snr:last-child{border-bottom:0}
+.snr .tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snr .stm{flex:none;font-size:12px;color:var(--muted)}
+.snr.over{border-left-color:var(--danger);background:color-mix(in srgb,var(--danger) 9%,transparent)}
+.snr.today{border-left-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent)}
+.snr.ev{border-left-color:var(--c)}
+.snr.done .tn{text-decoration:line-through;opacity:.55}
+.snnow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.snnow div{background:var(--soft);border-radius:12px;padding:8px 4px;text-align:center;font-size:12px;color:var(--muted)}
+.snnow b{display:block;font:500 22px Georgia,serif;color:var(--ink)}
+.snmore{display:block;margin-top:8px;font-size:13px;color:var(--accent);background:transparent;border:0;min-height:0;padding:4px 0;text-align:left;font-weight:600}
+#panes{display:block}
 .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .col{display:flex;flex-direction:column;gap:16px;min-width:0}
-#board section{margin:0;min-width:0}
+.w{display:flex;flex-direction:column;gap:10px}
+.w.full{grid-column:1/-1}
+.w>.sec-head{margin:0}
+#panes .stack{display:flex;flex-direction:column;gap:12px}
+.pane{display:flex;flex-direction:column;gap:16px}
+.pane[hidden]{display:none}
+#panes section{margin:0;min-width:0}
 .w{display:flex;flex-direction:column;gap:10px}
 .w>.sec-head{margin:0}
-#board .stack{display:flex;flex-direction:column;gap:12px}
-@media(max-width:760px){.seg{display:flex;flex-direction:column;align-items:stretch}.col{display:contents}
-#day{order:1}#weatherW{order:2}#today{order:3}#todos{order:4}
-#home{order:1}#parents{order:2}#habits{order:3}#ringsW{order:4}#dump{order:5}#stars{order:6}#launchW{order:7}#followups{order:8}}
-#board section[hidden]{display:none}
+#panes .stack{display:flex;flex-direction:column;gap:12px}
+@media(max-width:760px){.seg{display:flex;flex-direction:column;align-items:stretch}.col{display:contents}}
+#panes section[hidden]{display:none}
 #todos .todo [data-act=focusTodo]{display:none}
 section{margin:0 0 26px;scroll-margin-top:calc(70px + env(safe-area-inset-top))}
 .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 12px;flex-wrap:wrap}
@@ -379,35 +408,32 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
       <button class="ghost small" id="signOutBtn" data-act="signOut">Sign out</button>
     </div>
   </header>
-  <div class="quote" id="quote"><div class="q-text" id="qText"></div><div class="q-meta"><b id="qAuth"></b><span class="q-tag" id="qTag"></span></div><button class="ghost small" data-act="quoteNew" aria-label="Show another quote">↻ Another</button></div>
-  <div class="astro" id="astro" hidden></div>
   <a class="pill-alert" id="parentsAlert" href="#parents" hidden></a>
   <a class="pill-alert" id="inboxAlert" href="#todos" hidden></a>
   <button class="pill-alert" id="sundayAlert" data-act="openReset" hidden style="border:0;cursor:pointer;min-height:0">🗓 Sunday reset is ready</button>
-  <nav class="jump">
-    <a href="#today">Schedule</a><a href="#todos">To-do</a><a href="#day">Wins</a><a href="#parents">Parents</a><a href="#home">Home</a><a href="#habits">Habits</a><a href="#month">Month</a><a href="#stars">Sky</a>
-    <a href="#dump">Brain dump</a><a href="#launchW">Launch</a><a href="#followups">Follow-ups</a><a href="#goals">Goals</a>
-  </nav>
 
-  <div id="board">
-  <div class="seg">
-    <div class="col">
-  <section id="day" class="w">
-    <div class="stack">
-      <div class="card">
-        <span class="eyebrow">Wins today</span>
-        <div class="big" id="winsBig">0</div>
-        <div id="winsList"></div>
-        <div class="btns"><button class="primary" id="dayBtn" data-act="dayDone">Done for the day ✓</button><button class="ghost" data-act="openReset">Weekly reset</button></div>
+  <div id="panes">
+  <div class="pane" data-pane="home" id="pane-home">
+  <section id="snapAdd" class="w"><div class="card snapadd"><input id="snapText" type="text" maxlength="160" placeholder="Quick add to your brain dump…" aria-label="Quick add to brain dump"><button class="primary" data-act="snapAdd">Add</button></div></section>
+    <div class="seg">
+      <div class="col">
+        <section id="snapTop3" class="w"><div class="card"></div></section>
+        <section id="snapToday" class="w"><div class="card"></div></section>
       </div>
-      <div class="card">
-        <span class="eyebrow">Energy check-in</span>
-        <div class="btns" id="energyBtns"><button data-act="energy" data-v="low" aria-pressed="false">🪫 Low</button><button data-act="energy" data-v="ok" aria-pressed="false">🙂 Okay</button><button data-act="energy" data-v="high" aria-pressed="false">⚡ High</button></div>
-        <div class="edots" id="energyTrend"></div>
-        <div class="tiny muted" id="energyNote"></div>
+      <div class="col">
+        <section id="snapNeeds" class="w"><div class="card"></div></section>
+        <section id="snapNow" class="w"><div class="card"></div></section>
+  <section id="weatherW" class="w">
+      <div class="card" style="--pc:var(--accent)"><span class="eyebrow">Weather · Shreveport</span><div id="weather"><div class="empty">Loading…</div></div></div>
+  </section>
       </div>
     </div>
-  </section>
+    <div class="quote" id="quote"><div class="q-text" id="qText"></div><div class="q-meta"><b id="qAuth"></b><span class="q-tag" id="qTag"></span></div><button class="ghost small" data-act="quoteNew" aria-label="Show another quote">↻ Another</button></div>
+    <div class="astro" id="astro" hidden></div>
+  </div>
+  <div class="pane" data-pane="plan" id="pane-plan" hidden>
+    <div class="seg">
+      <div class="col">
   <section id="today" class="w">
       <div class="card">
         <div class="sec-head" style="margin:0 0 6px"><span class="eyebrow" style="margin:0">Schedule</span><div class="row"><button class="chip" data-act="tlDay" data-v="0" aria-pressed="true">Today</button><button class="chip" data-act="tlDay" data-v="1" aria-pressed="false">Tomorrow</button></div></div>
@@ -418,11 +444,8 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
         <div id="comingUp"></div>
       </div>
   </section>
-    </div>
-    <div class="col">
-  <section id="weatherW" class="w">
-      <div class="card" style="--pc:var(--accent)"><span class="eyebrow">Weather · Shreveport</span><div id="weather"><div class="empty">Loading…</div></div></div>
-  </section>
+      </div>
+      <div class="col">
   <section id="todos" class="w">
     <div class="card">
       <div class="sec-head" style="margin:0 0 10px"><h2>To-do</h2><span class="muted tiny">Tap “☆ Top 3” to promote one.</span></div>
@@ -439,8 +462,8 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
       <div id="todoList"></div>
     </div>
   </section>
+      </div>
     </div>
-  </div>
   <section id="month" class="w full">
     <div class="sec-head"><h2 id="monthTitle">Month</h2>
       <div class="row"><button class="ghost small" data-act="monthPrev" aria-label="Previous month">‹ Prev</button><button class="ghost small" data-act="monthToday">Today</button><button class="ghost small" data-act="monthNext" aria-label="Next month">Next ›</button></div></div>
@@ -450,8 +473,57 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
       <div id="monthDetail" class="mdetail"></div>
     </div>
   </section>
-  <div class="seg">
-    <div class="col">
+  </div>
+  <div class="pane" data-pane="life" id="pane-life" hidden>
+    <div class="seg">
+      <div class="col">
+  <section id="day" class="w">
+    <div class="stack">
+      <div class="card">
+        <span class="eyebrow">Wins today</span>
+        <div class="big" id="winsBig">0</div>
+        <div id="winsList"></div>
+        <div class="btns"><button class="primary" id="dayBtn" data-act="dayDone">Done for the day ✓</button><button class="ghost" data-act="openReset">Weekly reset</button></div>
+      </div>
+      <div class="card">
+        <span class="eyebrow">Energy check-in</span>
+        <div class="btns" id="energyBtns"><button data-act="energy" data-v="low" aria-pressed="false">🪫 Low</button><button data-act="energy" data-v="ok" aria-pressed="false">🙂 Okay</button><button data-act="energy" data-v="high" aria-pressed="false">⚡ High</button></div>
+        <div class="edots" id="energyTrend"></div>
+        <div class="tiny muted" id="energyNote"></div>
+      </div>
+    </div>
+  </section>
+  <section id="parents" class="w">
+    <div class="sec-head"><h2>Parents</h2><span class="muted tiny" id="parentsSum"></span></div>
+    <div class="card">
+      <div id="medList"></div>
+      <div class="row"><button class="primary" data-act="parentsOpen">Meds &amp; contacts</button></div>
+    </div>
+  </section>
+  <section id="ringsW" class="w">
+    <div class="sec-head"><h2>Activity</h2><span class="muted tiny" id="ringSyncTop"></span></div>
+    <div class="card" id="rings">
+        <span class="eyebrow">Activity rings</span>
+        <div class="rings">
+          <svg viewBox="0 0 120 120" role="img" aria-label="Activity rings">
+            <g transform="rotate(-90 60 60)">
+              <circle class="trk" cx="60" cy="60" r="52"/><circle class="arc" id="arcMove" cx="60" cy="60" r="52" stroke="#e0407a" stroke-dasharray="0 999"/>
+              <circle class="trk" cx="60" cy="60" r="39"/><circle class="arc" id="arcEx" cx="60" cy="60" r="39" stroke="#8bc34a" stroke-dasharray="0 999"/>
+              <circle class="trk" cx="60" cy="60" r="26"/><circle class="arc" id="arcStand" cx="60" cy="60" r="26" stroke="#29b6c8" stroke-dasharray="0 999"/>
+            </g>
+          </svg>
+          <div class="rl" id="ringLegend"></div>
+        </div>
+        <div id="workStreak" class="tiny" style="margin-top:8px;font-weight:600"></div>
+        <div class="tiny muted" id="ringSync" style="margin-top:8px"></div>
+        <details style="margin-top:8px"><summary class="tiny muted" style="cursor:pointer">Ring goals</summary>
+          <div class="macro-in"><div><label>Move kcal</label><input data-rg="move" type="number" inputmode="decimal"></div><div><label>Exercise min</label><input data-rg="ex" type="number" inputmode="decimal"></div><div><label>Stand hrs</label><input data-rg="stand" type="number" inputmode="decimal"></div><div><label>Workout at (min)</label><input data-rg="workoutMin" type="number" inputmode="decimal"></div></div>
+          <div class="tiny muted">"Workout at" is how many exercise minutes mark today's workout done on its own. You can still undo it.</div>
+        </details>
+      </div>
+  </section>
+      </div>
+      <div class="col">
   <section id="home" class="w">
     <div class="sec-head"><h2>Home &amp; life</h2></div>
     <div class="stack">
@@ -502,6 +574,12 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
       </div>
     </div>
   </section>
+      </div>
+    </div>
+  </div>
+  <div class="pane" data-pane="biz" id="pane-biz" hidden>
+    <div class="seg">
+      <div class="col">
   <section id="dump" class="w">
     <div class="stack">
       <div class="card">
@@ -526,45 +604,8 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
         <div class="row" style="margin-top:8px"><input id="stepText" type="text" placeholder="Add a launch step…" maxlength="120"><button class="primary" data-act="stepAdd">Add</button></div>
       </div>
   </section>
-    </div>
-    <div class="col">
-  <section id="parents" class="w">
-    <div class="sec-head"><h2>Parents</h2><span class="muted tiny" id="parentsSum"></span></div>
-    <div class="card">
-      <div id="medList"></div>
-      <div class="row"><button class="primary" data-act="parentsOpen">Meds &amp; contacts</button></div>
-    </div>
-  </section>
-  <section id="ringsW" class="w">
-    <div class="sec-head"><h2>Activity</h2><span class="muted tiny" id="ringSyncTop"></span></div>
-    <div class="card" id="rings">
-        <span class="eyebrow">Activity rings</span>
-        <div class="rings">
-          <svg viewBox="0 0 120 120" role="img" aria-label="Activity rings">
-            <g transform="rotate(-90 60 60)">
-              <circle class="trk" cx="60" cy="60" r="52"/><circle class="arc" id="arcMove" cx="60" cy="60" r="52" stroke="#e0407a" stroke-dasharray="0 999"/>
-              <circle class="trk" cx="60" cy="60" r="39"/><circle class="arc" id="arcEx" cx="60" cy="60" r="39" stroke="#8bc34a" stroke-dasharray="0 999"/>
-              <circle class="trk" cx="60" cy="60" r="26"/><circle class="arc" id="arcStand" cx="60" cy="60" r="26" stroke="#29b6c8" stroke-dasharray="0 999"/>
-            </g>
-          </svg>
-          <div class="rl" id="ringLegend"></div>
-        </div>
-        <div id="workStreak" class="tiny" style="margin-top:8px;font-weight:600"></div>
-        <div class="tiny muted" id="ringSync" style="margin-top:8px"></div>
-        <details style="margin-top:8px"><summary class="tiny muted" style="cursor:pointer">Ring goals</summary>
-          <div class="macro-in"><div><label>Move kcal</label><input data-rg="move" type="number" inputmode="decimal"></div><div><label>Exercise min</label><input data-rg="ex" type="number" inputmode="decimal"></div><div><label>Stand hrs</label><input data-rg="stand" type="number" inputmode="decimal"></div><div><label>Workout at (min)</label><input data-rg="workoutMin" type="number" inputmode="decimal"></div></div>
-          <div class="tiny muted">"Workout at" is how many exercise minutes mark today's workout done on its own. You can still undo it.</div>
-        </details>
       </div>
-  </section>
-  <section id="stars" class="w" hidden>
-    <div class="sec-head"><h2>Your sky</h2><span class="muted tiny">Planet positions are calculated from your birth details. A guide for timing, not a prediction.</span></div>
-    <div class="stack">
-      <div class="card"><span class="eyebrow">Birth chart · outer ring is today's sky</span><div id="wheel"></div><div class="plist" id="placements"></div></div>
-      <div class="card"><span class="eyebrow">Energy curve</span><div class="yrbar"><button class="ghost small" data-act="yearPrev" aria-label="Previous year">‹</button><b id="yrLbl"></b><button class="ghost small" data-act="yearNext" aria-label="Next year">›</button></div><div id="curve"></div><div class="tiny muted" id="curveNote" style="margin-top:6px"></div><div class="btns"><button class="ghost small" data-act="goldInfo">How golden days work</button></div></div>
-    </div>
-    <div class="card" style="margin-top:12px"><span class="eyebrow">My people</span><div id="peopleList"></div><div class="btns"><button class="ghost small" data-act="personOpen">+ Add a person</button></div></div>
-  </section>
+      <div class="col">
   <section id="followups" class="w">
     <div class="sec-head"><h2>Business follow-ups</h2><span class="muted tiny" id="fuSum"></span></div>
     <div class="card">
@@ -572,8 +613,10 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
       <div id="fuList"></div>
     </div>
   </section>
+      </div>
     </div>
   </div>
+  <div class="pane" data-pane="me" id="pane-me" hidden>
   <section id="goals" class="w full">
     <div class="sec-head">
       <h2>Goals · the life I'm building</h2>
@@ -587,8 +630,24 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
     <div id="goalsView"></div>
     <div id="goalsEdit" class="card" hidden></div>
   </section>
+  <section id="stars" class="w" hidden>
+    <div class="sec-head"><h2>Your sky</h2><span class="muted tiny">Planet positions are calculated from your birth details. A guide for timing, not a prediction.</span></div>
+    <div class="stack">
+      <div class="card"><span class="eyebrow">Birth chart · outer ring is today's sky</span><div id="wheel"></div><div class="plist" id="placements"></div></div>
+      <div class="card"><span class="eyebrow">Energy curve</span><div class="yrbar"><button class="ghost small" data-act="yearPrev" aria-label="Previous year">‹</button><b id="yrLbl"></b><button class="ghost small" data-act="yearNext" aria-label="Next year">›</button></div><div id="curve"></div><div class="tiny muted" id="curveNote" style="margin-top:6px"></div><div class="btns"><button class="ghost small" data-act="goldInfo">How golden days work</button></div></div>
+    </div>
+    <div class="card" style="margin-top:12px"><span class="eyebrow">My people</span><div id="peopleList"></div><div class="btns"><button class="ghost small" data-act="personOpen">+ Add a person</button></div></div>
+  </section>
+  </div>
   </div>
 
+  <nav id="tabbar" aria-label="Sections">
+    <button data-act="goTab" data-tab="home" aria-selected="true"><span class="ti">🏠</span>Home</button>
+    <button data-act="goTab" data-tab="plan" aria-selected="false"><span class="ti">📅</span>Plan<b class="bdg" id="planBdg" hidden></b></button>
+    <button data-act="goTab" data-tab="life" aria-selected="false"><span class="ti">🌿</span>Life</button>
+    <button data-act="goTab" data-tab="biz" aria-selected="false"><span class="ti">💼</span>Business</button>
+    <button data-act="goTab" data-tab="me" aria-selected="false"><span class="ti">✨</span>Me</button>
+  </nav>
   <div class="foot"><span>Everything saves automatically and syncs between your devices.</span><span id="calNote"></span></div>
 </div>
 </div>
@@ -777,6 +836,7 @@ window.addEventListener("offline", () => { online = false; syncUI(); });
 
 function update(key, fn) { fn(state[key]); persist(key); renderFor(key); }
 function renderFor(key) {
+  try { renderSnap(); } catch (e) { /* snapshot is best-effort */ }
   ({ todos: () => { renderTodos(); renderTop3(); renderTimeline(); }, dump: renderDump, top3: () => { renderTop3(); renderTodos(); renderTimeline(); }, tracker: renderTracker, goals: renderGoals, parents: renderParents, home: renderHome,
      settings: () => { applyTheme(); renderHabits(); renderGoals(); renderTracker(); renderAstro(); renderStars(); renderGoals(); renderMonth(); } })[key]();
 }
@@ -1327,6 +1387,7 @@ function renderMonth() {
   $("#monthDetail").innerHTML = `<h3>${sd.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</h3>` + (se.length ? se.map(o => evRow(o, Date.now())).join("") : `<div class="empty">Nothing scheduled.</div>`) + goldDetail(monthSel);
 }
 function renderCalendars() {
+  try { renderSnap(); } catch (e) {}
   const names = calNames.length ? calNames : Object.keys(CAL_COLORS);
   $("#legend").innerHTML = names.map(n => `<span class="lg" style="--c:${calColor(n)}"><i></i>${esc(n)}</span>`).join("");
   const d0 = startOfDay(new Date());
@@ -1381,6 +1442,7 @@ function addTop3(text, todoId) {
 
 /* ---------- habits ---------- */
 function renderHabits() {
+  try { renderSnap(); } catch (e) {}
   const h = state.habits, s = state.settings, tot = r1(h.water.reduce((a, b) => a + b, 0)), goal = num(s.waterGoal) || 100;
   $("#waterBig").textContent = tot + " oz";
   $("#waterBar").style.width = Math.min(100, tot / goal * 100) + "%";
@@ -1602,6 +1664,8 @@ const ACT = {
   todoEditSave: b => { const v = $("#teText").value.trim(); if (!v) { showErr("Give it a name first."); return; } const d = $("#teDue").value || "", sec = $("#teSec").value; update("todos", s => { const t = s.items.find(x => x.id === b.dataset.id); if (t) { t.text = v; t.due = d; t.section = sec; } }); closeSheet(); },
   todoFilter: b => { todoFilter = b.dataset.s; localStorage.setItem("todoFilter", todoFilter); renderTodos(); },
   todosClearDone: () => update("todos", s => { s.items = s.items.filter(i => !i.done); }),
+  goTab: b => showTab(b.dataset.tab),
+  snapAdd: () => { const el = $("#snapText"), t = el.value.trim(); if (!t) { el.focus(); return; } update("dump", s => s.items.unshift({ id: uid(), text: t, t: Date.now() })); el.value = ""; toast("Added to your brain dump"); },
   dumpAdd: () => {
     const lines = $("#dumpText").value.split("\n").map(x => x.trim()).filter(Boolean); if (!lines.length) return;
     update("dump", s => lines.forEach(t => s.items.unshift({ id: uid(), text: t, t: Date.now() }))); $("#dumpText").value = "";
@@ -1754,7 +1818,7 @@ document.addEventListener("change", e => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { if (!$("#sheet").hidden) closeSheet(); else if (!$("#parentsPanel").hidden) ACT.parentsClose(); }
   if (e.key === "Enter" && !e.shiftKey) {
-    const map = { todoText: "todoAdd", stepText: "stepAdd", mLabel: "macroAdd", medName: "medSave", docName: "docSave", dinnerText: "dinnerSave", groText: "groAdd", cdLabel: "cdAdd", billName: "billAdd", fuWho: "fuAdd", fuStep: "fuAdd" };
+    const map = { snapText: "snapAdd", todoText: "todoAdd", stepText: "stepAdd", mLabel: "macroAdd", medName: "medSave", docName: "docSave", dinnerText: "dinnerSave", groText: "groAdd", cdLabel: "cdAdd", billName: "billAdd", fuWho: "fuAdd", fuStep: "fuAdd" };
     if (map[e.target.id]) { e.preventDefault(); ACT[map[e.target.id]](); }
   }
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && e.target.id === "dumpText") ACT.dumpAdd();
@@ -1792,6 +1856,7 @@ function habitWins() {
   return out;
 }
 function renderWins() {
+  try { renderSnap(); } catch (e) {}
   const items = winsToday(), hw = habitWins(), n = items.length + hw.length;
   $("#winsBig").textContent = n;
   $("#winsList").innerHTML = n ? items.concat(hw).map(t => `<div class="win">✓ ${esc(t)}</div>`).join("") : `<div class="empty">Nothing logged yet. One small thing counts.</div>`;
@@ -1961,6 +2026,43 @@ function focusTick() {
   if (left <= 0) { focusStop(); focusLeft = 0; if ($("#fMsg")) $("#fMsg").textContent = "Time! Keep going or stop. Both count."; if ($("#fStart")) $("#fStart").textContent = "Restart 10 minutes"; try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} }
 }
 
+/* ---------- tabs + home snapshot ---------- */
+const TABS = ["home", "plan", "life", "biz", "me"];
+function showTab(t) {
+  if (!TABS.includes(t)) t = "home";
+  $$(".pane").forEach(p => { p.hidden = p.dataset.pane !== t; });
+  $$("#tabbar button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
+  window.scrollTo(0, 0);
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return;
+  const id = a.getAttribute("href").slice(1), el = id && document.getElementById(id), pane = el && el.closest(".pane");
+  if (pane) { e.preventDefault(); showTab(pane.dataset.pane); el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+});
+function snRow(cls, tog, text, tm) { return `<div class="snr ${cls}">${tog}<span class="tn">${esc(text)}</span>${tm ? `<span class="stm">${esc(tm)}</span>` : ""}</div>`; }
+const snChk = (act, id, done) => `<button class="chk" data-act="${act}" data-id="${id}" aria-pressed="${!!done}" aria-label="Done">✓</button>`;
+function renderSnap() {
+  if (!$("#snapTop3") || !state.todos || !state.top3 || !state.home || !state.habits || !state.settings) return;
+  const t = dKey(), now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
+  // Top 3
+  const it = state.top3.items;
+  $("#snapTop3 .card").innerHTML = `<span class="eyebrow">Top 3 today · ${t3Open().length} of 3 left</span>` + (it.length ? it.map(x => { const td = t3Todo(x), done = t3Done(x); return snRow(done ? "done" : "", td ? snChk("todoToggle", td.id, done) : snChk("top3Toggle", x.id, done), t3Text(x), td && td.sched && td.sched.d === t && !done ? fmtMin(td.sched.s) : ""); }).join("") : `<div class="empty">Pick up to 3 on the Plan tab with “☆ Top 3”.</div>`) + `<button class="snmore" data-act="goTab" data-tab="plan">Open your to-do list →</button>`;
+  // Today
+  const evs = dayEvents(t), allDay = evs.filter(o => o.allDay), timed = evs.filter(o => !o.allDay && o.em > nm);
+  const tasks = state.todos.items.filter(i => i.sched && i.sched.d === t && !i.done && i.sched.s + i.sched.l > nm);
+  const list = timed.map(o => ({ s: o.sm, h: snRow("ev", "", o.summary, fmtMin(o.sm)).replace('class="snr ev"', `class="snr ev" style="--c:${calColor(o.cal)}"`) })).concat(tasks.map(i => ({ s: i.sched.s, h: snRow("", snChk("todoToggle", i.id, false), i.text, fmtMin(i.sched.s)) }))).sort((a, b) => a.s - b.s);
+  $("#snapToday .card").innerHTML = `<span class="eyebrow">Coming up today</span>` + (allDay.length ? `<div class="tiny muted" style="margin:2px 0 4px">${allDay.map(o => esc(o.summary)).join(" · ")}</div>` : "") + (list.length ? list.slice(0, 6).map(x => x.h).join("") + (list.length > 6 ? `<div class="tiny muted">+${list.length - 6} more</div>` : "") : `<div class="empty">Nothing else on the schedule today. 🌿</div>`) + `<button class="snmore" data-act="goTab" data-tab="plan">Full schedule →</button>`;
+  // Needs you
+  const open = state.todos.items.filter(i => !i.done), over = open.filter(i => i.due && i.due < t), due = open.filter(i => i.due === t && !inT3(i.id));
+  const fu = (state.home.follow || []).filter(f => f.date && f.date <= t);
+  const rows = over.map(i => snRow("over", snChk("todoToggle", i.id, false), i.text, "overdue")).concat(due.map(i => snRow("today", snChk("todoToggle", i.id, false), i.text, "today")), fu.map(f => snRow(f.date < t ? "over" : "today", snChk("fuDone", f.id, false), "Follow up: " + f.who + (f.step ? " · " + f.step : ""), f.date < t ? "overdue" : "today")));
+  $("#snapNeeds .card").innerHTML = `<span class="eyebrow">Needs you</span>` + (rows.length ? rows.slice(0, 6).join("") + (rows.length > 6 ? `<div class="tiny muted">+${rows.length - 6} more on the Plan tab</div>` : "") : `<div class="empty">Nothing overdue or due today. 🌿</div>`);
+  // Right now
+  const h = state.habits, oz = r1(h.water.reduce((a, b) => a + b, 0)), hl = h.health, wins = winsToday().length + habitWins().length;
+  $("#snapNow .card").innerHTML = `<span class="eyebrow">Right now</span><div class="snnow"><div><b>${oz}</b>oz water</div><div><b>${hl ? Math.round(num(hl.move)) : 0}</b>kcal move</div><div><b>${wins}</b>wins today</div></div><div class="btns" style="margin-top:8px"><button class="ghost small" data-act="water" data-oz="16.9">+ 16.9 oz</button><button class="ghost small" data-act="water" data-oz="33.8">+ 33.8 oz</button></div>`;
+  // badge
+  const bd = $("#planBdg"), n = over.length; if (bd) { bd.hidden = !n; bd.textContent = n; }
+}
 /* ---------- start-up ---------- */
 function tick() {
   const n = new Date(), h = n.getHours();
