@@ -380,6 +380,64 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
 #parents .med{padding:5px 0}
 #parents .card .row{margin:0!important}
 #parents .card .row button{min-height:36px}
+
+/* ---- compact look ---- */
+.wrap{padding-top:8px}
+.top{position:relative;align-items:center;flex-wrap:nowrap;padding:6px 0 4px}
+.top h1{font-size:clamp(22px,3vw,30px);margin-top:2px}
+.gear{min-height:38px;min-width:44px;padding:0 12px;font-size:18px;display:inline-flex;align-items:center;gap:6px}
+.gear .dot{margin:0}
+.gearmenu{position:absolute;right:0;top:calc(100% + 4px);z-index:45;flex-direction:column;align-items:stretch;gap:8px;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
+.gearmenu[hidden]{display:none}
+.gearmenu select{width:100%}
+.pane{gap:10px}
+.seg,.col{gap:10px}
+.card{padding:10px 14px;border-top-width:3px;border-radius:14px}
+.w{gap:4px}
+.sec-head{margin:0 0 6px}
+.sec-head h2{font-size:20px;border-left-width:4px}
+.card h3{font-size:16px;margin-bottom:4px}
+.card .eyebrow{margin-bottom:3px;font-size:11px}
+.quote{margin:0;padding:8px 14px;border-radius:14px;gap:2px 12px}
+.q-text{font-size:clamp(16px,2vw,19px);line-height:1.3}
+.q-meta{font-size:12px}
+.quote button{min-height:34px;padding:0 10px}
+.astro{margin:0;padding:8px 14px;border-radius:14px;gap:2px 12px}
+.astro .a-head{font-size:17px}.astro .a-text{font-size:14px}
+.snapadd{padding:8px 10px}
+#panes input,#panes select{min-height:38px;padding:6px 10px}
+#panes textarea{min-height:70px}
+#panes button.primary,#panes button.small,#panes button.ghost{min-height:34px}
+.snr{padding:3px 4px;font-size:14px}
+.snnow div{padding:6px 4px}.snnow b{font-size:20px}
+.pill-alert{margin:0 0 6px;padding:6px 14px;font-size:13px}
+.tg{margin-bottom:8px}
+.tg h3{font:700 11px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:4px 0 2px}
+.tg h3 span{font-size:11px;padding:1px 7px}
+.tg.t3g{padding:4px 8px;margin-bottom:8px}
+.tg.t3g h3{color:var(--accent2)}
+.todo{padding:2px 2px;gap:6px;min-height:34px}
+.todo .x,.todo .mv{min-height:30px;padding:0 6px}
+.todo .t3i{font-size:17px;color:var(--gold)}.todo .t3i.on{background:var(--gold);color:#fff;border-radius:8px}
+.todo .num{font-size:16px;width:14px}
+.td-head{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.td-head h2{font-size:20px;border-left:4px solid var(--accent);padding-left:8px}
+.td-head .tally{margin:0 auto 0 0;gap:6px}
+.td-head .tally span{padding:2px 10px;font-size:12px}
+.tdcard .todo-add{grid-template-columns:minmax(0,1fr) 140px 142px auto;gap:6px}
+.tdcard .todo-add button{min-height:38px;padding:0 16px}
+@media(max-width:820px){.tdcard .todo-add{grid-template-columns:1fr 1fr}.tdcard .todo-add input[type=text]{grid-column:1/2;grid-row:1}.tdcard .todo-add button{grid-column:2;grid-row:1}.tdcard .todo-add select{grid-row:2;grid-column:1}.tdcard .todo-add input[type=date]{grid-row:2;grid-column:2}}
+.chips{gap:4px 6px;margin:8px 0 4px}
+.chip{min-height:28px;padding:0 10px;font-size:13px}
+.pane.narrow>section{max-width:860px}
+.kid-g{font:700 11px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:8px 0 4px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;margin-bottom:6px}
+.kid-h{display:flex;align-items:center;gap:8px}.kid-h b{font:500 18px Georgia,serif}
+.kid-n{margin:0 0 4px}
+.kid .step{padding:3px 0;gap:8px}
+#tabbar button{font-size:10px}
+@media(min-width:900px){#tabbar button{font-size:12px;min-height:58px}}
+.mgrid{gap:4px}.mcell{min-height:72px;padding:4px 5px}
 </style>
 </head>
 <body>
@@ -398,8 +456,9 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
 <div id="app" hidden>
   <header class="top">
     <div><div class="eyebrow" id="dateLine"></div><h1 id="greeting"></h1></div>
-    <div class="top-right">
-      <span><span class="dot" id="syncDot"></span><span id="syncText">Connecting…</span></span>
+    <button class="ghost gear" data-act="gear" aria-label="Settings and sync" title="Settings"><span class="dot" id="syncDot"></span>⚙</button>
+    <div class="top-right gearmenu" id="gearMenu" hidden>
+      <span id="syncText">Connecting…</span>
       <select id="themeSel" aria-label="Look and feel">
         <option value="sage">Sage (calm)</option><option value="evening">Evening (dark)</option>
         <option value="sunrise">Sunrise (warm)</option><option value="auto">Match my device</option>
@@ -414,6 +473,8 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
 
   <div id="panes">
   <div class="pane" data-pane="home" id="pane-home">
+    <div class="quote" id="quote"><div class="q-text" id="qText"></div><div class="q-meta"><b id="qAuth"></b><span class="q-tag" id="qTag"></span></div><button class="ghost small" data-act="quoteNew" aria-label="Show another quote">↻ Another</button></div>
+    <div class="astro" id="astro" hidden></div>
   <section id="snapAdd" class="w"><div class="card snapadd"><input id="snapText" type="text" maxlength="160" placeholder="Quick add to your brain dump…" aria-label="Quick add to brain dump"><button class="primary" data-act="snapAdd">Add</button></div></section>
     <div class="seg">
       <div class="col">
@@ -421,15 +482,12 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
         <section id="snapToday" class="w"><div class="card"></div></section>
       </div>
       <div class="col">
-        <section id="snapNeeds" class="w"><div class="card"></div></section>
         <section id="snapNow" class="w"><div class="card"></div></section>
   <section id="weatherW" class="w">
       <div class="card" style="--pc:var(--accent)"><span class="eyebrow">Weather · Shreveport</span><div id="weather"><div class="empty">Loading…</div></div></div>
   </section>
       </div>
     </div>
-    <div class="quote" id="quote"><div class="q-text" id="qText"></div><div class="q-meta"><b id="qAuth"></b><span class="q-tag" id="qTag"></span></div><button class="ghost small" data-act="quoteNew" aria-label="Show another quote">↻ Another</button></div>
-    <div class="astro" id="astro" hidden></div>
   </div>
   <div class="pane" data-pane="plan" id="pane-plan" hidden>
     <div class="seg">
@@ -447,24 +505,20 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
       </div>
       <div class="col">
   <section id="todos" class="w">
-    <div class="card">
-      <div class="sec-head" style="margin:0 0 10px"><h2>To-do</h2><span class="muted tiny">Tap “☆ Top 3” to promote one.</span></div>
-      <div class="tally" id="tally"></div>
+    <div class="card tdcard">
+      <div class="td-head"><h2>To-do</h2><span class="tally" id="tally"></span><button class="primary small" data-act="startHere" title="Pick one for me">▶ Start</button></div>
       <div id="top3List"></div>
       <div class="todo-add">
-        <input id="todoText" type="text" placeholder="What needs doing?" maxlength="160">
+        <input id="todoText" type="text" placeholder="Add a to-do…" maxlength="160">
         <select id="todoSection" aria-label="Section"></select>
         <input id="todoDue" type="date" aria-label="Due date (optional)">
         <button class="primary" data-act="todoAdd">Add</button>
       </div>
-      <div class="row" style="margin:10px 0"><button class="primary" data-act="startHere">▶ Start here (pick one for me)</button></div>
       <div class="chips" id="todoFilters"></div>
       <div id="todoList"></div>
     </div>
   </section>
-      </div>
-    </div>
-  <section id="month" class="w full">
+  <section id="month" class="w">
     <div class="sec-head"><h2 id="monthTitle">Month</h2>
       <div class="row"><button class="ghost small" data-act="monthPrev" aria-label="Previous month">‹ Prev</button><button class="ghost small" data-act="monthToday">Today</button><button class="ghost small" data-act="monthNext" aria-label="Next month">Next ›</button></div></div>
     <div class="card">
@@ -473,6 +527,8 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
       <div id="monthDetail" class="mdetail"></div>
     </div>
   </section>
+      </div>
+    </div>
   </div>
   <div class="pane" data-pane="life" id="pane-life" hidden>
     <div class="seg">
@@ -493,13 +549,7 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
       </div>
     </div>
   </section>
-  <section id="parents" class="w">
-    <div class="sec-head"><h2>Parents</h2><span class="muted tiny" id="parentsSum"></span></div>
-    <div class="card">
-      <div id="medList"></div>
-      <div class="row"><button class="primary" data-act="parentsOpen">Meds &amp; contacts</button></div>
-    </div>
-  </section>
+
   <section id="ringsW" class="w">
     <div class="sec-head"><h2>Activity</h2><span class="muted tiny" id="ringSyncTop"></span></div>
     <div class="card" id="rings">
@@ -577,6 +627,21 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
       </div>
     </div>
   </div>
+  <div class="pane narrow" data-pane="parents" id="pane-parents" hidden>
+  <section id="parents" class="w">
+    <div class="sec-head"><h2>Parents</h2><span class="muted tiny" id="parentsSum"></span></div>
+    <div class="card">
+      <div id="medList"></div>
+      <div class="row"><button class="primary" data-act="parentsOpen">Meds &amp; contacts</button></div>
+    </div>
+  </section>
+  </div>
+  <div class="pane" data-pane="kids" id="pane-kids" hidden>
+  <section id="kids" class="w">
+    <div class="sec-head"><h2>Kids &amp; family</h2><button class="small ghost" data-act="kidsAdd">＋ Add people</button></div>
+    <div id="kidsBody"></div>
+  </section>
+  </div>
   <div class="pane" data-pane="biz" id="pane-biz" hidden>
     <div class="seg">
       <div class="col">
@@ -645,7 +710,9 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
     <button data-act="goTab" data-tab="home" aria-selected="true"><span class="ti">🏠</span>Home</button>
     <button data-act="goTab" data-tab="plan" aria-selected="false"><span class="ti">📅</span>Plan<b class="bdg" id="planBdg" hidden></b></button>
     <button data-act="goTab" data-tab="life" aria-selected="false"><span class="ti">🌿</span>Life</button>
-    <button data-act="goTab" data-tab="biz" aria-selected="false"><span class="ti">💼</span>Business</button>
+    <button data-act="goTab" data-tab="parents" aria-selected="false"><span class="ti">🩺</span>Parents</button>
+    <button data-act="goTab" data-tab="kids" aria-selected="false"><span class="ti">🧒</span>Kids</button>
+    <button data-act="goTab" data-tab="biz" aria-selected="false"><span class="ti">💼</span>Business<b class="bdg" id="bizBdg" hidden></b></button>
     <button data-act="goTab" data-tab="me" aria-selected="false"><span class="ti">✨</span>Me</button>
   </nav>
   <div class="foot"><span>Everything saves automatically and syncs between your devices.</span><span id="calNote"></span></div>
@@ -838,7 +905,7 @@ function update(key, fn) { fn(state[key]); persist(key); renderFor(key); }
 function renderFor(key) {
   try { renderSnap(); } catch (e) { /* snapshot is best-effort */ }
   ({ todos: () => { renderTodos(); renderTop3(); renderTimeline(); }, dump: renderDump, top3: () => { renderTop3(); renderTodos(); renderTimeline(); }, tracker: renderTracker, goals: renderGoals, parents: renderParents, home: renderHome,
-     settings: () => { applyTheme(); renderHabits(); renderGoals(); renderTracker(); renderAstro(); renderStars(); renderGoals(); renderMonth(); } })[key]();
+     settings: () => { applyTheme(); renderKids(); renderHabits(); renderGoals(); renderTracker(); renderAstro(); renderStars(); renderGoals(); renderMonth(); } })[key]();
 }
 
 /* ---------- theme ---------- */
@@ -1424,7 +1491,7 @@ const t3Done = i => { const t = t3Todo(i); return t ? !!t.done : !!i.done; };
 const t3Text = i => { const t = t3Todo(i); return t ? t.text : i.text; };
 const mvBtns = (act, id, n, len) => `<button class="mv" data-act="${act}" data-id="${id}" data-d="-1" aria-label="Move up" ${n === 0 ? "disabled" : ""}>▲</button><button class="mv" data-act="${act}" data-id="${id}" data-d="1" aria-label="Move down" ${n === len - 1 ? "disabled" : ""}>▼</button>`;
 const inT3 = id => state.top3.items.some(x => x.todoId === id);
-const todoRow = (i, pre = "", arrows = "") => { const d = dueInfo(i.due); return `<div class="todo ${i.done ? "done" : (d && d.cls ? d.cls : "")}" ${i.done ? "" : `draggable="true" data-id="${i.id}"`}>${pre}<button class="chk" data-act="todoToggle" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">✓</button><div class="tt"><span class="tn">${esc(i.text)}</span>${d && !i.done ? `<span class="due ${d.cls}">${esc(d.lbl.replace("Overdue · ", ""))}</span>` : ""}${i.sched && !i.done && i.sched.d >= dKey() ? `<span class="due">🕒 ${esc(schedLbl(i).replace(/^Today /, ""))}</span>` : ""}</div>${i.done ? "" : `<button class="x" data-act="focusTodo" data-id="${i.id}" title="Start here" aria-label="Start here">▶</button>${arrows}<button class="small t3btn ${inT3(i.id) ? "out" : ""}" data-act="todoStar" data-id="${i.id}">${inT3(i.id) ? "↓ To list" : "☆ Top 3"}</button><button class="x" data-act="tlPick" data-id="${i.id}" aria-label="Give it a time" title="Give it a time">🕒</button><button class="x" data-act="todoEdit" data-id="${i.id}" aria-label="Edit">✎</button>`}<button class="x" data-act="todoDel" data-id="${i.id}" aria-label="Delete">✕</button></div>`; };
+const todoRow = (i, pre = "", arrows = "") => { const d = dueInfo(i.due); return `<div class="todo ${i.done ? "done" : (d && d.cls ? d.cls : "")}" ${i.done ? "" : `draggable="true" data-id="${i.id}"`}>${pre}<button class="chk" data-act="todoToggle" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">✓</button><div class="tt"><span class="tn">${esc(i.text)}</span>${d && !i.done ? `<span class="due ${d.cls}">${esc(d.lbl.replace("Overdue · ", ""))}</span>` : ""}${i.sched && !i.done && i.sched.d >= dKey() ? `<span class="due">🕒 ${esc(schedLbl(i).replace(/^Today /, ""))}</span>` : ""}</div>${i.done ? "" : `${arrows}<button class="x t3i ${inT3(i.id) ? "on" : ""}" data-act="todoStar" data-id="${i.id}" aria-label="${inT3(i.id) ? "Move back to list" : "Make Top 3"}" title="${inT3(i.id) ? "Back to list" : "Top 3"}">${inT3(i.id) ? "★" : "☆"}</button><button class="x" data-act="todoMenu" data-id="${i.id}" aria-label="More">⋯</button>`}${i.done ? `<button class="x" data-act="todoDel" data-id="${i.id}" aria-label="Delete">✕</button>` : ""}</div>`; };
 function renderTop3() {
   const it = state.top3.items;
   const rows = it.map((x, n) => {
@@ -1495,7 +1562,6 @@ function renderTodos() {
   const dn = done.filter(i => todoFilter === "All" || i.section === todoFilter);
   if (dn.length) html += `<div class="tg"><h3>Done <span>${dn.length}</span> <button class="ghost small" data-act="todosClearDone" style="margin-left:auto">Clear done</button></h3>${dn.slice(0, 15).map(i => todoRow(i)).join("")}</div>`;
   $("#todoList").innerHTML = html;
-  renderAttention();
   const opts = all.map(s => `<option>${esc(s)}</option>`).join("");
   [["#todoSection", opts], ["#dumpSection", opts]].forEach(([sel, o]) => { const el = $(sel), v = el.value; el.innerHTML = o; if (v) el.value = v; });
 }
@@ -1766,6 +1832,10 @@ const ACT = {
   },
   personDel: b => { update("settings", s => { s.people = (s.people || []).filter(x => x.id !== b.dataset.id); }); },
   tlDay: b => { tlDay = +b.dataset.v; tlScrollKey = ""; renderTimeline(); },
+  todoMenu: b => { const i = state.todos.items.find(x => x.id === b.dataset.id); if (!i) return;
+    openSheet("To-do", `<div class="card"><div style="font-weight:600;margin-bottom:6px;overflow-wrap:anywhere">${esc(i.text)}</div>${[["focusTodo", "▶ Start here"], ["tlPick", "🕒 Give it a time"], ["todoEdit", "✎ Edit"], ["todoDel", "✕ Delete"]].map(([a, l]) => `<button class="swap" data-act="tmDo" data-do="${a}" data-id="${i.id}">${l}</button>`).join("")}</div>`); },
+  tmDo: b => { closeSheet(); ACT[b.dataset.do](b); },
+  gear: () => { const m = $("#gearMenu"); m.hidden = !m.hidden; },
   tlPick: b => schedSheet(state.todos.items.find(x => x.id === b.dataset.id)),
   tlEdit: b => schedSheet(state.todos.items.find(x => x.id === b.dataset.id)),
   tlSlot: b => slotSheet(+b.dataset.m),
@@ -1919,7 +1989,7 @@ function renderPresets() {
   $("#presetRow").innerHTML = p.map(x => `<button class="chip" data-act="presetUse" data-id="${x.id}">＋ ${esc(x.label)} · ${Math.round(x.cal)} cal</button>`).join("");
   $("#presetManage").innerHTML = p.map(x => `<div class="entry"><span>${esc(x.label)} · P${x.p} C${x.c} F${x.f} · ${Math.round(x.cal)} cal</span><button class="x" data-act="presetDel" data-id="${x.id}" aria-label="Delete preset">✕</button></div>`).join("");
 }
-function renderAttention() {}
+function renderAttention() { return;}
 function renderHome() {
   state.home.grocery = state.home.grocery || []; ["countdowns", "bills", "follow", "presets", "workoutDays"].forEach(k => state.home[k] = state.home[k] || []);
   state.home.energy = state.home.energy || {}; state.home.doneLog = state.home.doneLog || {};
@@ -2027,7 +2097,33 @@ function focusTick() {
 }
 
 /* ---------- tabs + home snapshot ---------- */
-const TABS = ["home", "plan", "life", "biz", "me"];
+const TABS = ["home", "plan", "life", "parents", "kids", "biz", "me"];
+
+/* ---------- kids & family (names live only in your private Firebase, never in this file) ---------- */
+function renderKids() {
+  const el = $("#kidsBody"); if (!el) return;
+  const K = state.settings.kids || [];
+  if (!K.length) { el.innerHTML = `<div class="card"><div style="font-weight:600">Add your family once.</div><div class="muted tiny" style="margin:4px 0 10px">Names are saved only in your private account, never in the page code.</div><button class="primary" data-act="kidsAdd">＋ Add people</button></div>`; return; }
+  const groups = []; K.forEach(k => { const g = k.grp || ""; let G = groups.find(x => x.g === g && g); if (!G) { G = { g, list: [] }; groups.push(G); } G.list.push(k); });
+  const card = k => { const T = k.todos || [], open = T.filter(t => !t.done);
+    return `<div class="card kid"><div class="kid-h"><b>${esc(k.name)}</b>${k.minor ? `<span class="due">under 18</span>` : ""}<span class="muted tiny" style="margin-left:auto">${open.length ? open.length + " open" : ""}</span><button class="x" data-act="kidEdit" data-id="${k.id}" aria-label="Edit ${esc(k.name)}">✎</button></div>${k.note ? `<div class="muted tiny kid-n">${esc(k.note)}</div>` : ""}${T.map(t => `<div class="step ${t.done ? "done" : ""}"><button class="chk" data-act="kidTodoToggle" data-id="${k.id}" data-t="${t.id}" aria-pressed="${!!t.done}" aria-label="Done">✓</button><span>${esc(t.text)}</span><button class="x" data-act="kidTodoDel" data-id="${k.id}" data-t="${t.id}" aria-label="Remove">✕</button></div>`).join("")}<div class="row" style="margin-top:6px"><input data-kin="${k.id}" type="text" maxlength="140" placeholder="Add for ${esc(k.name)}…" aria-label="Add for ${esc(k.name)}"><button class="small" data-act="kidTodoAdd" data-id="${k.id}">Add</button></div></div>`; };
+  el.innerHTML = groups.map(G => `${G.g ? `<div class="kid-g">${esc(G.g)}</div>` : ""}<div class="kgrid">${G.list.map(card).join("")}</div>`).join("");
+}
+const kidUpd = fn => update("settings", s => { s.kids = s.kids || []; fn(s.kids); });
+Object.assign(ACT, {
+  kidsAdd: () => openSheet("Add people", `<div class="card"><span class="eyebrow">One person per line</span><textarea id="kidsLines" placeholder="Name | Group | minor&#10;(Group and minor are optional)"></textarea><div class="muted tiny" style="margin-top:6px">Example: Luke | | minor</div><div class="btns"><button class="primary" data-act="kidsSave">Add them</button></div></div>`),
+  kidsSave: () => { const lines = ($("#kidsLines").value || "").split("\n").map(x => x.trim()).filter(Boolean); if (!lines.length) return;
+    kidUpd(K => lines.forEach(l => { const p = l.split("|").map(x => x.trim()); if (p[0]) K.push({ id: uid(), name: p[0], grp: p[1] || "", minor: /^minor|under/i.test(p[2] || ""), note: "", todos: [] }); })); closeSheet(); },
+  kidEdit: b => { const k = (state.settings.kids || []).find(x => x.id === b.dataset.id); if (!k) return;
+    openSheet(k.name, `<div class="card"><span class="eyebrow">Name</span><input id="keName" type="text" value="${esc(k.name)}" maxlength="60"><span class="eyebrow" style="margin-top:10px;display:block">Group (optional)</span><input id="keGrp" type="text" value="${esc(k.grp || "")}" maxlength="60" placeholder="e.g. Kaleb's family"><label class="row" style="margin-top:10px;gap:8px"><input id="keMinor" type="checkbox" style="width:auto;min-height:0" ${k.minor ? "checked" : ""}> Under 18</label><span class="eyebrow" style="margin-top:10px;display:block">Note</span><textarea id="keNote" maxlength="300" placeholder="A line to remember…">${esc(k.note || "")}</textarea><div class="btns"><button class="primary" data-act="kidSave" data-id="${k.id}">Save</button><button data-act="kidDel" data-id="${k.id}">Remove person</button></div></div>`); },
+  kidSave: b => { const n = $("#keName").value.trim(); if (!n) return; kidUpd(K => { const k = K.find(x => x.id === b.dataset.id); if (k) { k.name = n; k.grp = $("#keGrp").value.trim(); k.minor = $("#keMinor").checked; k.note = $("#keNote").value.trim(); } }); closeSheet(); },
+  kidDel: b => { if (!confirm("Remove this person and their list?")) return; kidUpd(K => { const i = K.findIndex(x => x.id === b.dataset.id); if (i >= 0) K.splice(i, 1); }); closeSheet(); },
+  kidTodoAdd: b => { const inp = document.querySelector(`[data-kin="${b.dataset.id}"]`), t = inp && inp.value.trim(); if (!t) { inp && inp.focus(); return; } kidUpd(K => { const k = K.find(x => x.id === b.dataset.id); if (k) (k.todos = k.todos || []).push({ id: uid(), text: t, done: false }); }); },
+  kidTodoToggle: b => kidUpd(K => { const k = K.find(x => x.id === b.dataset.id), t = k && (k.todos || []).find(x => x.id === b.dataset.t); if (t) { t.done = !t.done; if (t.done) cheer && cheer(); } }),
+  kidTodoDel: b => kidUpd(K => { const k = K.find(x => x.id === b.dataset.id); if (k) k.todos = (k.todos || []).filter(x => x.id !== b.dataset.t); })
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.kin) { e.preventDefault(); ACT.kidTodoAdd({ dataset: { id: e.target.dataset.kin } }); } });
+document.addEventListener("click", e => { const m = $("#gearMenu"); if (m && !m.hidden && !e.target.closest("#gearMenu,.gear")) m.hidden = true; });
 function showTab(t) {
   if (!TABS.includes(t)) t = "home";
   $$(".pane").forEach(p => { p.hidden = p.dataset.pane !== t; });
@@ -2052,16 +2148,14 @@ function renderSnap() {
   const tasks = state.todos.items.filter(i => i.sched && i.sched.d === t && !i.done && i.sched.s + i.sched.l > nm);
   const list = timed.map(o => ({ s: o.sm, h: snRow("ev", "", o.summary, fmtMin(o.sm)).replace('class="snr ev"', `class="snr ev" style="--c:${calColor(o.cal)}"`) })).concat(tasks.map(i => ({ s: i.sched.s, h: snRow("", snChk("todoToggle", i.id, false), i.text, fmtMin(i.sched.s)) }))).sort((a, b) => a.s - b.s);
   $("#snapToday .card").innerHTML = `<span class="eyebrow">Coming up today</span>` + (allDay.length ? `<div class="tiny muted" style="margin:2px 0 4px">${allDay.map(o => esc(o.summary)).join(" · ")}</div>` : "") + (list.length ? list.slice(0, 6).map(x => x.h).join("") + (list.length > 6 ? `<div class="tiny muted">+${list.length - 6} more</div>` : "") : `<div class="empty">Nothing else on the schedule today. 🌿</div>`) + `<button class="snmore" data-act="goTab" data-tab="plan">Full schedule →</button>`;
-  // Needs you
+  // overdue count for the Plan badge
   const open = state.todos.items.filter(i => !i.done), over = open.filter(i => i.due && i.due < t), due = open.filter(i => i.due === t && !inT3(i.id));
-  const fu = (state.home.follow || []).filter(f => f.date && f.date <= t);
-  const rows = over.map(i => snRow("over", snChk("todoToggle", i.id, false), i.text, "overdue")).concat(due.map(i => snRow("today", snChk("todoToggle", i.id, false), i.text, "today")), fu.map(f => snRow(f.date < t ? "over" : "today", snChk("fuDone", f.id, false), "Follow up: " + f.who + (f.step ? " · " + f.step : ""), f.date < t ? "overdue" : "today")));
-  $("#snapNeeds .card").innerHTML = `<span class="eyebrow">Needs you</span>` + (rows.length ? rows.slice(0, 6).join("") + (rows.length > 6 ? `<div class="tiny muted">+${rows.length - 6} more on the Plan tab</div>` : "") : `<div class="empty">Nothing overdue or due today. 🌿</div>`);
   // Right now
   const h = state.habits, oz = r1(h.water.reduce((a, b) => a + b, 0)), hl = h.health, wins = winsToday().length + habitWins().length;
   $("#snapNow .card").innerHTML = `<span class="eyebrow">Right now</span><div class="snnow"><div><b>${oz}</b>oz water</div><div><b>${hl ? Math.round(num(hl.move)) : 0}</b>kcal move</div><div><b>${wins}</b>wins today</div></div><div class="btns" style="margin-top:8px"><button class="ghost small" data-act="water" data-oz="16.9">+ 16.9 oz</button><button class="ghost small" data-act="water" data-oz="33.8">+ 33.8 oz</button></div>`;
   // badge
   const bd = $("#planBdg"), n = over.length; if (bd) { bd.hidden = !n; bd.textContent = n; }
+  const fb2 = $("#bizBdg"), fn = (state.home.follow || []).filter(f => f.date && f.date <= t).length; if (fb2) { fb2.hidden = !fn; fb2.textContent = fn; }
 }
 /* ---------- start-up ---------- */
 function tick() {
