@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Virginia's Dashboard</title>
-<meta name="theme-color" content="#5b1027">
+<meta name="theme-color" content="#dfe4da">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dashboard">
@@ -600,6 +600,15 @@ input,select,textarea{background:var(--field);color:var(--ink);border-color:var(
 body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--artc);opacity:var(--arto);-webkit-mask:var(--art) center/cover no-repeat;mask:var(--art) center/cover no-repeat}
 [data-theme=sage]{--artc:#fff;--arto:.55}[data-theme=sunrise]{--artc:#fff;--arto:.55}[data-theme=midnight]{--artc:#a9b6ff;--arto:.13}[data-theme=evening]{--artc:#d9c3e6;--arto:.08}
 [data-theme=fleurs]{--bg:#cf9aa6;--bgimg:radial-gradient(1100px 700px at 8% -10%,#f2d6d8 0,transparent 62%),radial-gradient(900px 650px at 100% 4%,#e6b9c0 0,transparent 58%),radial-gradient(1000px 700px at 50% 115%,#b8808d 0,transparent 62%);--card:rgba(251,245,234,.92);--cardline:rgba(169,130,51,.4);--pop:#fbf5ea;--ink:#43232b;--muted:#855d65;--line:rgba(110,60,70,.16);--accent:#8a3350;--accent2:#b9747f;--gold:#a98233;--soft:rgba(138,51,80,.08);--danger:#b3261e;--on-accent:#fff;--field:rgba(255,255,255,.72);--shadow:0 10px 28px rgba(90,30,45,.2);--onbg:#4a1f2d;--onbg2:#6e3c4a;--online:rgba(74,31,45,.35);--side:rgba(86,28,48,.93);--sideink:#fbeee8;--sidemut:#e3b9bf;--selbg:#fbf5ea;--selink:#5b1f33;--artc:#fff;--arto:.6}
+/* Garden Corners: the selected rose, sage and parchment palette */
+[data-theme=garden]{--bg:#dfe4da;--bgimg:radial-gradient(1000px 650px at 10% -10%,#f2eee5 0,transparent 60%),radial-gradient(900px 600px at 100% 10%,#d7ded1 0,transparent 58%);--card:rgba(250,249,242,.84);--cardline:rgba(255,255,255,.76);--pop:#f8f7ef;--ink:#333b33;--muted:#657064;--line:rgba(53,68,54,.15);--accent:#66765f;--accent2:#b9797c;--gold:#aa925f;--soft:rgba(102,118,95,.11);--danger:#a54842;--on-accent:#fffaf3;--field:rgba(250,249,242,.84);--shadow:0 10px 28px rgba(46,58,47,.14);--onbg:#333b33;--onbg2:#687266;--online:rgba(51,59,51,.3);--side:rgba(54,71,57,.91);--sideink:#f8f7ef;--sidemut:#c1cbb7;--selbg:#f7f6ed;--selink:#4d624c;--artc:#fff;--arto:0}
+html{background:var(--bg)}
+html[data-theme=garden]::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:url("garden-corners.jpg");background-size:cover;background-position:center;background-repeat:no-repeat;opacity:.8;-webkit-mask-image:radial-gradient(ellipse at 50% 50%,transparent 14%,rgba(0,0,0,.34) 57%,#000 100%);mask-image:radial-gradient(ellipse at 50% 50%,transparent 14%,rgba(0,0,0,.34) 57%,#000 100%)}
+html[data-theme=garden] body{position:relative;z-index:1;background:transparent!important}
+html[data-theme=garden] body::before,html[data-theme=garden] body::after{display:none}
+#tabbar .nb .ti svg{width:19px;height:19px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.more-grid button .ti{display:inline-flex;width:20px;justify-content:center;flex:none}
+.more-grid button .ti svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 /* gold hairline on every card; a second inner line on the featured ones */
 .card,.quote,.astro{box-shadow:var(--shadow),inset 0 0 0 1px color-mix(in srgb,var(--gold) 40%,transparent)}
 .welcome .quote,.welcome .astro,#snapTop3 .card,#cosPanel{position:relative}
@@ -617,6 +626,24 @@ body:not([data-tab=home]) .postmark{display:none}
 .todo-hint{font-size:12px;color:var(--muted);margin:6px 2px 8px}
 .tg.flat{margin-top:6px}
 @media(max-width:560px){.todo .tt{flex-wrap:wrap;white-space:normal;gap:3px 6px;overflow:visible}.todo .tt .tn{flex:1 1 100%;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}.todo{padding:8px 4px}.todo-hint{display:none}}
+
+/* Clear, Garden Corners action hierarchy */
+:root{--action-rose:#9d5e69;--action-sage:#5e7058;--action-paper:#f8f7ef;--action-gold:#aa925f;--action-ink:#333b33;--action-cream:#fffaf3}
+button.primary{background:var(--action-rose);color:var(--action-cream);border:1px solid transparent}
+button[data-act$="Done"],button.done-action{background:var(--action-sage);color:var(--action-cream);border:1px solid transparent}
+button.ghost,button.quiet-action,.card .ghost,.gearmenu .ghost{background:var(--action-paper);color:var(--action-ink);border:1px solid var(--action-gold)}
+button[data-act="sheetClose"],button[data-act="parentsClose"],button[data-act="fOther"],button[data-act="fPlus"]{background:var(--action-paper);color:var(--action-ink);border:1px solid var(--action-gold)}
+.card .sec-head>button.ghost,.sec-head>button.ghost,.sec-head>.row>button.ghost{background:transparent;color:var(--onbg);border-color:var(--online)}
+.chk[aria-pressed=true]{background:radial-gradient(circle at 34% 30%,#91a184 0,#627657 58%,#4d6048 100%);border-color:#4d6048;color:#fffaf3;box-shadow:0 1px 2px rgba(0,0,0,.24),inset 0 1px 2px rgba(255,255,255,.34)}
+button[data-act="snapAdd"]::before,button[data-act="todoAdd"]::before,button[data-act="stepAdd"]::before,button[data-act="cdAdd"]::before,button[data-act="dumpAdd"]::before,button[data-act="stickAdd"]::before,button[data-act="fuAdd"]::before,button[data-act="billAdd"]::before,button[data-act="groAdd"]::before,button[data-act="gratAdd"]::before,button[data-act="macroAdd"]::before{content:"";display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;background:linear-gradient(currentColor,currentColor) center/11px 1.5px no-repeat,linear-gradient(currentColor,currentColor) center/1.5px 11px no-repeat}
+button[data-act="fStart"]::before{content:"";display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;border:1.5px solid currentColor;border-radius:50%;background:linear-gradient(currentColor,currentColor) 6px 2px/1.4px 5px no-repeat,linear-gradient(45deg,transparent 44%,currentColor 47% 57%,transparent 60%) 6px 6px/6px 6px no-repeat}
+.focus-rosebud{width:54px;height:54px;margin:0 auto 5px;color:var(--gold)}
+.focus-rosebud svg{display:block;width:100%;height:100%;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.focus-rosebud .rb-ring,.focus-rosebud .rb-arrow{stroke:var(--gold)}
+.focus-rosebud .rb-petal{stroke:var(--accent2)}
+.focus-rosebud .rb-stem{stroke:var(--accent)}
+.focus-rosebud .rb-petal{fill:color-mix(in srgb,var(--accent2) 9%,transparent)}
+@media(max-width:560px){.focus-rosebud{width:46px;height:46px}}
 </style>
 </head>
 <body data-tab="home">
@@ -639,7 +666,7 @@ body:not([data-tab=home]) .postmark{display:none}
     <div class="top-right gearmenu" id="gearMenu" hidden>
       <span id="syncText">Connecting…</span>
       <select id="themeSel" aria-label="Look and feel">
-        <option value="fleurs">Fleurs de Paris</option><option value="wine">Wine and blush</option><option value="sage">Sage green</option><option value="sunrise">Warm sunrise</option>
+        <option value="garden">Garden Corners</option><option value="fleurs">Fleurs de Paris</option><option value="wine">Wine and blush</option><option value="sage">Sage green</option><option value="sunrise">Warm sunrise</option>
         <option value="midnight">Midnight blue</option><option value="evening">Dark mode</option><option value="auto">Match my device</option>
       </select>
       <button class="ghost small" data-act="refresh">Refresh</button>
@@ -1115,14 +1142,14 @@ function renderFor(key) {
 /* ---------- theme ---------- */
 const mq = window.matchMedia("(prefers-color-scheme: dark)");
 function applyTheme() {
-  const pick = state.settings.palette || localStorage.getItem("palette") || "fleurs";
+  const pick = state.settings.palette || localStorage.getItem("palette") || "garden";
   localStorage.setItem("palette", pick);
   document.documentElement.dataset.theme = pick === "auto" ? (mq.matches ? "evening" : "fleurs") : pick;
   $("#themeSel").value = pick;
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.body).getPropertyValue("--bg").trim() || "#24372f";
 }
 mq.addEventListener("change", applyTheme);
-document.documentElement.dataset.theme = (() => { const t = localStorage.getItem("palette") || "wine"; return t === "auto" ? (mq.matches ? "evening" : "fleurs") : t; })();
+document.documentElement.dataset.theme = (() => { const t = localStorage.getItem("palette") || "garden"; return t === "auto" ? (mq.matches ? "evening" : "fleurs") : t; })();
 
 /* ---------- daily quote ----------
    Add your own by adding a line below: { t: "the quote", a: "who said it (or leave empty)", c: "Grounding | Resilience | Motivation | Spiritual" } */
@@ -2298,7 +2325,7 @@ function renderFocus(mode) {
   const it = state.todos.items.find(i => i.id === focusId);
   if (mode === "done") html = `<div class="card focus"><div class="focus-big">🎉</div><div class="focus-task">Done. That's a win.</div><div class="btns"><button class="primary" data-act="fNext">Pick the next one</button><button class="ghost" data-act="sheetClose">I'm good for now</button></div></div>`;
   else if (!it) html = `<div class="card focus"><div class="focus-task">Nothing open on your list. Enjoy that. ✨</div><div class="btns"><button class="primary" data-act="sheetClose">Close</button></div></div>`;
-  else html = `<div class="card focus"><span class="eyebrow">Just this one thing</span><div class="focus-task">${esc(it.text)}</div><div class="focus-timer" id="fTime">${fmtClock(focusLeft)}</div><div class="btns"><button class="primary" id="fStart" data-act="fStart">Start 10 minutes</button><button data-act="fPlus">+5 min</button></div><div class="btns"><button class="primary" data-act="fDone">Done ✓</button><button class="ghost" data-act="fOther">Pick another</button></div><p class="tiny muted" id="fMsg">Not sure how to begin? Make it the very next physical action, like "open the doc and write one sentence." Stopping after 10 minutes still counts.</p></div>`;
+  else html = `<div class="card focus"><div class="focus-rosebud" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="rb-ring" d="M14 22a22 22 0 1 0 35-12"/><path class="rb-arrow" d="M35 27c5-8 10-13 18-17m-9-1 10-1-1 10"/><path class="rb-petal" d="M31 38c-8 0-13-5-12-11 1-5 6-7 10-5-1-5 2-9 7-9 5 0 7 4 6 8 5-1 9 3 9 8 0 5-5 9-11 9"/><path class="rb-stem" d="M31 38c1 5 1 10 0 15m0-8c-5-5-9-5-12-1 4 4 8 5 12 5m0-8c5-5 9-4 11 0-4 3-7 4-11 4"/></svg></div><span class="eyebrow">Just this one thing</span><div class="focus-task">${esc(it.text)}</div><div class="focus-timer" id="fTime">${fmtClock(focusLeft)}</div><div class="btns"><button class="primary" id="fStart" data-act="fStart">Start 10 minutes</button><button data-act="fPlus">+5 min</button></div><div class="btns"><button class="primary" data-act="fDone">Done ✓</button><button class="ghost" data-act="fOther">Pick another</button></div><p class="tiny muted" id="fMsg">Not sure how to begin? Make it the very next physical action, like "open the doc and write one sentence." Stopping after 10 minutes still counts.</p></div>`;
   openSheet("Start here", html);
 }
 function focusTick() {
@@ -2314,10 +2341,30 @@ const NAV = [
   ["Life", [["homelife", "🏡", "Home and life"], ["money", "💰", "Money"]]],
   ["People", [["parents", "🩺", "Parents"], ["kids", "🧒", "Kids"]]]
 ];
+const NAV_SVG = {
+  home: '<path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/>',
+  cal: '<rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M7 2.5v4M17 2.5v4M3 9h18M7 13h3M14 13h3M7 17h3"/>',
+  todo: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>',
+  biz: '<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M3 12h18M10 12v2h4v-2"/>',
+  notes: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>',
+  goals: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  vision: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15ZM5 2l.6 1.4L7 4l-1.4.6L5 6l-.6-1.4L3 4l1.4-.6L5 2Z"/>',
+  astro: '<path d="M20.5 14.2A8.7 8.7 0 0 1 9.8 3.5 9 9 0 1 0 20.5 14.2Z"/><path d="m17 3 .7 1.7L19.5 5.5l-1.8.7L17 8l-.7-1.8-1.8-.7 1.8-.8L17 3Z"/>',
+  habits: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/>',
+  health: '<path d="M20.8 8.7c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.8 2.2Z"/><path d="M6.5 12h3l1.5-3 2.2 6 1.4-3h3"/>',
+  meals: '<path d="M4 12h16a8 8 0 0 1-16 0ZM3 12h18M7 4v4M11 3v5M15 4v4"/>',
+  grat: '<path d="M20.8 8.7c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.8 2.2Z"/>',
+  homelife: '<path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/><path d="M16 11c2-2 4-1 4 1-2 0-3 1-3 3-2-1-2-3-1-4Z"/>',
+  money: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  parents: '<path d="M20.8 8.7c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.8 2.2Z"/><path d="M8 11h2l1-2 2 5 1-3h2"/>',
+  kids: '<path d="M12 3 14 8l5 2-5 2-2 5-2-5-5-2 5-2 2-5Z"/><path d="m19 15 .8 1.8 1.7.7-1.7.7L19 20l-.8-1.8-1.7-.7 1.7-.7L19 15Z"/>',
+  more: '<path d="M4 6h16M4 12h16M4 18h16"/>'
+};
+const navIcon = key => `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_SVG[key] || NAV_SVG.notes}</svg>`;
 const TABS = NAV.flatMap(g => g[1].map(p => p[0]));
 (function buildNav() {
   const bd = { todo: "planBdg", biz: "bizBdg" };
-  $("#tabbar").innerHTML = `<div class="navlogo">Virginia</div>` + NAV.map(g => `<div class="ngrp">${g[0]}</div>` + g[1].map(p => `<button class="nb${p[3] ? " pri" : ""}" data-act="goTab" data-tab="${p[0]}" aria-selected="${p[0] === "home"}"><span class="ti">${p[1]}</span><span class="nl">${p[2]}</span>${bd[p[0]] ? `<b class="bdg" id="${bd[p[0]]}" hidden></b>` : ""}</button>`).join("")).join("") + `<button class="nb more" data-act="navMore" aria-label="All pages"><span class="ti">☰</span><span class="nl">More</span></button>`;
+  $("#tabbar").innerHTML = `<div class="navlogo">Virginia</div>` + NAV.map(g => `<div class="ngrp">${g[0]}</div>` + g[1].map(p => `<button class="nb${p[3] ? " pri" : ""}" data-act="goTab" data-tab="${p[0]}" aria-selected="${p[0] === "home"}"><span class="ti">${navIcon(p[0])}</span><span class="nl">${p[2]}</span>${bd[p[0]] ? `<b class="bdg" id="${bd[p[0]]}" hidden></b>` : ""}</button>`).join("")).join("") + `<button class="nb more" data-act="navMore" aria-label="All pages"><span class="ti">${navIcon("more")}</span><span class="nl">More</span></button>`;
 })();
 let curTab = "home", greetTxt = "";
 function setGreet() {
@@ -2330,7 +2377,7 @@ function setGreet() {
   pm.innerHTML = `<svg viewBox="0 0 120 120"><defs><path id="pmArc" d="M23 60a37 37 0 0 1 74 0"/></defs><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="1"/><text font-family="Georgia,serif" font-size="9.5" letter-spacing="1.6" fill="currentColor"><textPath href="#pmArc" startOffset="50%" text-anchor="middle">SHREVEPORT · LA</textPath></text><text x="60" y="68" text-anchor="middle" font-family="Georgia,serif" font-size="25" font-weight="700" fill="currentColor">${n.getDate()}</text><text x="60" y="84" text-anchor="middle" font-family="Georgia,serif" font-size="12" letter-spacing="2" fill="currentColor">${mon}</text><text x="60" y="100" text-anchor="middle" font-family="Georgia,serif" font-size="10" letter-spacing="1.5" fill="currentColor">${n.getFullYear()}</text><path d="M-70 52q9-8 18 0t18 0t18 0t18 0t18 0M-70 62q9-8 18 0t18 0t18 0t18 0t18 0M-70 72q9-8 18 0t18 0t18 0t18 0t18 0" fill="none" stroke="currentColor" stroke-width="1.6" transform="translate(-6 0)"/></svg>`;
 }
 function setHeading() { const el = $("#greeting"); if (!el) return; const p = NAV.flatMap(g => g[1]).find(x => x[0] === curTab); el.textContent = curTab === "home" || !p ? greetTxt : p[2]; }
-Object.assign(ACT, { navMore: () => openSheet("All pages", NAV.map(g => `<div class="more-g">${g[0]}</div><div class="more-grid">${g[1].map(p => `<button class="${p[0] === curTab ? "on" : ""}" data-act="goTab" data-tab="${p[0]}"><span>${p[1]}</span>${p[2]}</button>`).join("")}</div>`).join("")) });
+Object.assign(ACT, { navMore: () => openSheet("All pages", NAV.map(g => `<div class="more-g">${g[0]}</div><div class="more-grid">${g[1].map(p => `<button class="${p[0] === curTab ? "on" : ""}" data-act="goTab" data-tab="${p[0]}"><span class="ti">${navIcon(p[0])}</span>${p[2]}</button>`).join("")}</div>`).join("")) });
 
 /* ---------- kids & family (names live only in your private Firebase, never in this file) ---------- */
 let kidView = "all";
@@ -2622,7 +2669,7 @@ async function signInFlow() {
 }
 async function boot() {
   applyTheme(); setGreet();
-  $("#themeSel").value = localStorage.getItem("palette") || "fleurs";
+  $("#themeSel").value = localStorage.getItem("palette") || "garden";
   if (DEMO) { startApp(); return; }
   try { await initFirebase(); } catch (e) { showGate("Couldn't load the connection to Firebase. Check your internet and reload."); $("#signIn").hidden = true; return; }
   $("#signIn").onclick = signInFlow;
