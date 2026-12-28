@@ -717,6 +717,18 @@ h1,h2,h3,.eyebrow,.panel-top h2{font-family:var(--hf)}
 #goalsView .gi>span{flex:1 1 120px;min-width:0}
 #goalsView .gdate{margin-left:0}
 #goals .now h3,#goals .now h2,#goals .dreams h3,#goals .dreams h2,#goals .dreams .eyebrow,#goals .now .eyebrow{font-family:var(--hf)!important;font-weight:700!important;font-size:23px!important;color:var(--ink)!important;text-transform:none!important;letter-spacing:0!important}
+.tl-wrap{max-height:300px}
+.tl-lbl{top:1px;font-size:10.5px}
+.tlb.ev,.tlb.tk{padding-top:2px;padding-bottom:2px}
+#today .tiny.muted{margin:0}
+@media(min-width:900px){
+ #today>.card{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);column-gap:22px;align-items:start}
+ #today>.card>.legend,#today>.card>#tlTray{grid-column:1/-1}
+ #today>.card>#todayList{grid-column:1;grid-row:3}
+ #today>.card>.eyebrow{grid-column:2;grid-row:3;margin:0 0 4px;align-self:start}
+ #today>.card>#comingUp{grid-column:2;grid-row:3;margin-top:28px}
+}
+@media(min-width:900px){.mcell{min-height:78px;padding:5px 6px}.mgrid{gap:4px}}
 </style>
 </head>
 <body data-tab="home">
@@ -1567,7 +1579,7 @@ function renderStars() {
 }
 
 /* ---------- daily timeline: calendar events + scheduled to-dos ---------- */
-const TL_PX = 56, TL_MIN = 6 * 60, TL_MAX = 22 * 60;
+const TL_PX = 38, TL_MIN = 6 * 60, TL_MAX = 22 * 60;
 let tlDay = 0, tlLen = 30, tsLen = 30, calMsg = "", tlScrollKey = "";
 const fmtMin = m => { const h = Math.floor(m / 60) % 24; return (h % 12 || 12) + ":" + pad(m % 60) + " " + (h < 12 ? "AM" : "PM"); };
 const hourLbl = h => (h % 12 || 12) + (h < 12 ? " AM" : " PM");
