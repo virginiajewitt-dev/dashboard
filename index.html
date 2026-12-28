@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3f0e8;--card:#fbf9f4;--ink:#24372f;--muted:#6b786e;--line:#d8d9cf;--accent:#496454;--accent2:#bc775a;--gold:#c29a54;--soft:#e4eadf;--danger:#b5483a;--on-accent:#fff;--shadow:0 6px 24px #24372f14}
 [data-theme=evening]{--bg:#121c17;--card:#1c2b24;--ink:#eef1ea;--muted:#9db0a4;--line:#2f4339;--accent:#8bbf9f;--accent2:#e0966f;--gold:#d9b46c;--soft:#263930;--danger:#ee8a7a;--on-accent:#10201a;--shadow:0 6px 24px #0006}
@@ -426,9 +426,9 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
 .td-head h2{font-size:20px;border-left:4px solid var(--accent);padding-left:8px}
 .td-head .tally{margin:0 auto 0 0;gap:6px}
 .td-head .tally span{padding:2px 10px;font-size:12px}
-.tdcard .todo-add{grid-template-columns:minmax(0,1fr) 140px 142px auto;gap:6px}
+.tdcard .todo-add{grid-template-columns:minmax(0,1fr) 140px auto 142px;gap:6px}
 .tdcard .todo-add button{min-height:38px;padding:0 16px}
-@media(max-width:820px){.tdcard .todo-add{grid-template-columns:1fr 1fr}.tdcard .todo-add input[type=text]{grid-column:1/2;grid-row:1}.tdcard .todo-add button{grid-column:2;grid-row:1}.tdcard .todo-add select{grid-row:2;grid-column:1}.tdcard .todo-add input[type=date]{grid-row:2;grid-column:2}}
+@media(max-width:820px){.tdcard .todo-add{grid-template-columns:1fr 1fr}.tdcard .todo-add input[type=text]{grid-column:1/2;grid-row:1}.tdcard .todo-add input[type=date]{grid-column:2;grid-row:1}.tdcard .todo-add select{grid-row:2;grid-column:1}.tdcard .todo-add button{grid-row:2;grid-column:2}}
 .chips{gap:4px 6px;margin:8px 0 4px}
 .chip{min-height:28px;padding:0 10px;font-size:13px}
 .pane.narrow>section{max-width:860px}
@@ -644,6 +644,79 @@ button[data-act="fStart"]::before{content:"";display:inline-block;width:14px;hei
 .focus-rosebud .rb-stem{stroke:var(--accent)}
 .focus-rosebud .rb-petal{fill:color-mix(in srgb,var(--accent2) 9%,transparent)}
 @media(max-width:560px){.focus-rosebud{width:46px;height:46px}}
+
+/* ---------- v114 ---------- */
+:root{--hf:"Cormorant Garamond",Georgia,"Times New Roman",serif}
+h1,h2,h3,.eyebrow,.panel-top h2{font-family:var(--hf)}
+.top h1{font:italic 600 clamp(42px,6.4vw,66px)/1.02 var(--hf);letter-spacing:0}
+#tabbar .navlogo{font:italic 600 36px/1 var(--hf)}
+/* one title style for every widget */
+.sec-head h2,.td-head h2,.card .eyebrow,.ks-h .eyebrow,.g-head h2{font-family:var(--hf);font-weight:700;font-size:23px;line-height:1.1;letter-spacing:0;text-transform:none;color:var(--ink);border:0;padding:0}
+.sec-head h2,.td-head h2{border:0!important;padding:0!important}
+/* widget shell: the title lives inside the same glass panel as the content */
+.w:has(>.sec-head):not(#goals){background:var(--card);border:1px solid var(--cardline);border-radius:22px;padding:16px 18px;box-shadow:var(--shadow),inset 0 0 0 1px color-mix(in srgb,var(--gold) 36%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);gap:12px}
+.w:has(>.sec-head):not(#goals) .card{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;border-radius:0}
+.w:has(>.sec-head):not(#goals) .card::after{display:none}
+.w:has(>.sec-head):not(#goals) .card+.card,.w:has(>.sec-head):not(#goals) .stack>.card+.card{border-top:1px solid var(--line);padding-top:14px}
+.w:has(>.sec-head):not(#goals) .sec-head{margin:0}
+.w:has(>.sec-head):not(#goals) .sec-head .muted{color:var(--muted)}
+/* level columns */
+.seg{align-items:stretch}
+.col>.w:only-child{flex:1}
+.col>.w:only-child>.card{flex:1}
+#pane-cal{gap:16px}
+/* month buttons */
+.mbtns{display:flex;flex-wrap:wrap;gap:6px}
+.mbtns .chip{min-width:46px;text-align:center}
+.mgadd{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:8px;margin-top:12px}
+@media(max-width:560px){.mgadd{grid-template-columns:1fr 1fr}.mgadd input[type=text]{grid-column:1/-1}.mgadd button{grid-column:1/-1}}
+.gdate{margin-left:auto;flex:none;font:600 11.5px Arial,sans-serif;border:1px dashed var(--cardline);background:transparent;color:var(--muted);border-radius:99px;padding:3px 9px;cursor:pointer}
+.gdate.set{border-style:solid;background:var(--soft);color:var(--ink)}
+#mgList .gi{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+/* menu hide */
+#tabbar .navhide{display:none}
+#navShow{display:none}
+@media(min-width:900px){
+ #tabbar .navhide{display:flex;position:absolute;right:12px;top:calc(20px + env(safe-area-inset-top));width:30px;height:30px;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--sideink);border-radius:50%;font-size:18px;cursor:pointer;padding:0;min-height:0}
+ body.navhid{padding-left:calc(70px + env(safe-area-inset-left))}
+ body.navhid #tabbar{display:none}
+ body.navhid #navShow{display:flex}
+ #navShow{position:fixed;left:16px;top:calc(18px + env(safe-area-inset-top));z-index:40;width:42px;height:42px;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--cardline);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer;box-shadow:var(--shadow);padding:0;min-height:0}
+}
+/* reading list: bookplate cards */
+.bksearch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.bkhit{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.bkhit .bk-img{width:44px}
+.bkhit-x{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.bks{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.bk{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;padding:18px 16px 14px;border-radius:14px;background:linear-gradient(140deg,#fffdf6,#f5ecda);color:#3b2b28;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);box-shadow:0 8px 18px rgba(60,40,30,.16),inset 0 0 0 4px #fffdf6,inset 0 0 0 5px color-mix(in srgb,var(--gold) 40%,transparent)}
+.bk-ribbon{position:absolute;top:-1px;right:18px;width:18px;height:36px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.bk.st-reading .bk-ribbon{background:var(--gold)}
+.bk.st-done .bk-ribbon{background:#5e7058}
+.bk-img{display:block;width:96px;aspect-ratio:2/3;object-fit:cover;border-radius:3px 8px 8px 3px;box-shadow:-3px 4px 10px rgba(0,0,0,.32),inset 5px 0 7px -3px rgba(0,0,0,.4)}
+.bk-blank{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;background:linear-gradient(160deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#2a1620));color:#f6e7bf;border:1px solid color-mix(in srgb,var(--gold) 70%,transparent);outline:1px solid color-mix(in srgb,var(--gold) 60%,transparent);outline-offset:-6px}
+.bk-blank span{font:italic 600 14px/1.15 var(--hf)}
+.bk-title{font:700 21px/1.1 var(--hf);padding-right:22px}
+.bk-author{font:italic 500 16px var(--hf);color:var(--accent);margin-top:2px}
+.bk-meta{font:600 11px Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8a7561;margin-top:4px}
+.bk-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.bk-tags span{font:600 10.5px Arial,sans-serif;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);color:#7a6440;border-radius:99px;padding:2px 8px}
+.bk-note{margin-top:8px;font:italic 500 15px/1.3 var(--hf);color:#5a4540}
+.bk-note.empty{opacity:.5}
+.bk-act{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.bk-act .xbtn{margin-left:auto}
+@media(max-width:560px){.bks{grid-template-columns:1fr}}
+.card .eyebrow{font-size:18px!important}
+.bk-act{flex-wrap:nowrap;gap:5px}.bk-act .chip{padding:5px 10px;font-size:12px;white-space:nowrap}.bk-act .ghost{padding:5px 10px;min-height:0}
+#followups .fu-add{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px}
+#followups .fu-add input[type=text]:nth-child(2){grid-column:2}
+#followups .fu-add input[type=date]{grid-column:1}
+#followups .fu-add button{grid-column:2}
+.phases>*,.ph,.gi-list,.gi{min-width:0}
+#goalsView .gi{flex-wrap:wrap}
+#goalsView .gi>span{flex:1 1 120px;min-width:0}
+#goalsView .gdate{margin-left:0}
+#goals .now h3,#goals .now h2,#goals .dreams h3,#goals .dreams h2,#goals .dreams .eyebrow,#goals .now .eyebrow{font-family:var(--hf)!important;font-weight:700!important;font-size:23px!important;color:var(--ink)!important;text-transform:none!important;letter-spacing:0!important}
 </style>
 </head>
 <body data-tab="home">
@@ -681,8 +754,8 @@ button[data-act="fStart"]::before{content:"";display:inline-block;width:14px;hei
   <div class="pane" data-pane="home" id="pane-home">
     <div class="welcome"><div class="quote" id="quote"><div class="q-text" id="qText"></div><div class="q-meta"><b id="qAuth"></b><span class="q-tag" id="qTag"></span></div><button class="ghost small" data-act="quoteNew" aria-label="Show another quote">↻ Another</button></div>
     <div class="astro" id="astro" hidden></div></div>
-  <section id="snapAdd" class="w"><div class="card snapadd"><input id="snapText" type="text" maxlength="160" placeholder="Quick add to your brain dump…" aria-label="Quick add to brain dump"><button class="primary" data-act="snapAdd">Add</button></div></section>
     <section id="snapTop3" class="w"><div class="card"></div></section>
+    <section id="snapAdd" class="w"><div class="card snapadd"><input id="snapText" type="text" maxlength="160" placeholder="Quick add to your brain dump…" aria-label="Quick add to brain dump"><button class="primary" data-act="snapAdd">Add</button></div></section>
     <div class="seg hseg">
       <div class="col">
         <section id="snapTasks" class="w"><div class="card"></div></section>
@@ -697,28 +770,33 @@ button[data-act="fStart"]::before{content:"";display:inline-block;width:14px;hei
     </div>
   </div>
   <div class="pane" data-pane="cal" id="pane-cal" hidden>
-    <div class="seg"><div class="col">
 <section id="today" class="w">
-      <div class="card">
-        <div class="sec-head" style="margin:0 0 6px"><span class="eyebrow" style="margin:0">Schedule</span><div class="row"><button class="chip" data-act="tlDay" data-v="0" aria-pressed="true">Today</button><button class="chip" data-act="tlDay" data-v="1" aria-pressed="false">Tomorrow</button></div></div>
+    <div class="sec-head"><h2>Schedule</h2><div class="row"><button class="chip" data-act="tlDay" data-v="0" aria-pressed="true">Today</button><button class="chip" data-act="tlDay" data-v="1" aria-pressed="false">Tomorrow</button></div></div>
+    <div class="card">
         <div class="legend" id="legend"></div>
         <div id="tlTray"></div>
         <div id="todayList"><div class="empty">Loading calendars…</div></div>
         <span class="eyebrow" style="margin-top:14px">Coming up · next 3 days</span>
         <div id="comingUp"></div>
-      </div>
+    </div>
   </section>
-</div><div class="col">
 <section id="month" class="w">
     <div class="sec-head"><h2 id="monthTitle">Month</h2>
       <div class="row"><button class="ghost small" data-act="monthPrev" aria-label="Previous month">‹ Prev</button><button class="ghost small" data-act="monthToday">Today</button><button class="ghost small" data-act="monthNext" aria-label="Next month">Next ›</button></div></div>
+    <div class="mbtns" id="monthBtns" role="group" aria-label="Pick a month"></div>
     <div class="card">
       <div class="mhead"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
       <div class="mgrid" id="monthGrid"></div>
       <div id="monthDetail" class="mdetail"></div>
     </div>
   </section>
-</div></div>
+<section id="monthGoals" class="w">
+    <div class="sec-head"><h2 id="mgTitle">Goals this month</h2><span class="muted tiny" id="mgSum"></span></div>
+    <div class="card">
+      <div id="mgList"></div>
+      <div class="mgadd"><input id="mgText" type="text" maxlength="140" placeholder="Add a goal for this month…" data-enter="mgAdd"><input id="mgDate" type="date" aria-label="Target date"><button class="primary" data-act="mgAdd">Add</button></div>
+    </div>
+  </section>
   </div>
   <div class="pane narrow" data-pane="todo" id="pane-todo" hidden>
 <section id="todos" class="w">
@@ -727,8 +805,8 @@ button[data-act="fStart"]::before{content:"";display:inline-block;width:14px;hei
       <div class="todo-add">
         <input id="todoText" type="text" placeholder="Add a to-do…" maxlength="160">
         <select id="todoSection" aria-label="Section"></select>
-        <input id="todoDue" type="date" aria-label="Due date (optional)">
         <button class="primary" data-act="todoAdd">Add</button>
+        <input id="todoDue" type="date" aria-label="Due date (optional)">
       </div>
       <div class="chips" id="todoFilters"></div>
       <div class="todo-hint">☆ Star up to 3 to pin them to the top and to Home. ▲ ▼ puts things in the order you want to do them.</div>
@@ -741,7 +819,6 @@ button[data-act="fStart"]::before{content:"";display:inline-block;width:14px;hei
 <section id="launchW" class="w">
     <div class="sec-head"><h2>Business launch</h2></div>
     <div class="card" id="launch">
-        <span class="eyebrow">Business launch</span>
         <h3 id="launchTitle">This month</h3>
         <div id="launchCounters"></div>
         <div class="bar"><i id="clientBar" style="width:0%"></i></div>
@@ -929,6 +1006,17 @@ button[data-act="fStart"]::before{content:"";display:inline-block;width:14px;hei
     </div>
   </section>
   </div>
+  <div class="pane" data-pane="tbr" id="pane-tbr" hidden>
+<section id="tbrW" class="w">
+  <div class="sec-head"><h2>Reading list</h2><span class="muted tiny" id="tbrSum">Books I want to read.</span></div>
+  <div class="card">
+    <div class="bksearch"><input id="bookQ" type="text" maxlength="120" placeholder="Search a title or author…" aria-label="Search for a book" data-enter="bookSearch"><button class="primary" data-act="bookSearch">Find book</button></div>
+    <div id="bookHits"></div>
+  </div>
+  <div class="chips" id="tbrFilters"></div>
+  <div class="bks" id="tbrList"></div>
+</section>
+  </div>
   <div class="pane" data-pane="kids" id="pane-kids" hidden>
 <section id="kids" class="w">
     <div class="sec-head"><h2>Kids &amp; family</h2><button class="small ghost" data-act="kidsAdd">＋ Add people</button></div>
@@ -953,7 +1041,7 @@ button[data-act="fStart"]::before{content:"";display:inline-block;width:14px;hei
 
   <div class="panel" id="sheet" hidden role="dialog" aria-label="Details">
     <div class="panel-in">
-      <div class="panel-top"><h2 id="sheetTitle"></h2><button class="primary" data-act="sheetClose">Close ✕</button></div>
+      <div class="panel-top"><h2 id="sheetTitle"></h2></div>
       <div id="sheetBody"></div>
     </div>
     <button class="primary panel-fab" data-act="sheetClose" aria-label="Close">Close ✕</button>
@@ -1674,6 +1762,7 @@ function renderMonth() {
   const y = monthRef.getFullYear(), m = monthRef.getMonth(), first = new Date(y, m, 1);
   const n = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7) * 7, gs = addDays(first, -first.getDay());
   $("#monthTitle").textContent = monthRef.toLocaleDateString([], { month: "long", year: "numeric" });
+  $("#monthBtns").innerHTML = MON.map((n, i) => `<button class="chip" data-act="monthGo" data-m="${i}" aria-pressed="${i === m}">${n}</button>`).join("");
   const evs = occ(gs.getTime(), addDays(gs, n).getTime()), tk = dKey(), inDay = (o, d) => o.start < addDays(d, 1).getTime() && Math.max(o.end, o.start + 1) > d.getTime();
   let html = "";
   for (let i = 0; i < n; i++) {
@@ -1683,6 +1772,7 @@ function renderMonth() {
   $("#monthGrid").innerHTML = html;
   const sd = new Date(monthSel + "T00:00"), se = occ(sd.getTime(), addDays(sd, 1).getTime());
   $("#monthDetail").innerHTML = `<h3>${sd.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</h3>` + (se.length ? se.map(o => evRow(o, Date.now())).join("") : `<div class="empty">Nothing scheduled.</div>`) + goldDetail(monthSel);
+  try { renderMonthGoals(); } catch (e) {}
 }
 function renderCalendars() {
   try { renderSnap(); } catch (e) {}
@@ -1885,10 +1975,11 @@ function renderTracker() {
 let editingGoals = false;
 const PC = ["var(--accent2)", "var(--accent)", "var(--gold)", "var(--accent)"];
 function renderGoals() {
+  try { renderMonthGoals(); } catch (e) {}
   if (editingGoals) return;
   const g = state.goals, L = state.settings.layout || "timeline";
   $$("[data-act=layout]").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === L));
-  const item = (kind, a, b, o) => { const tg = goalTagOf(o); if (goalFilter && tg !== goalFilter) return ""; return `<div class="gi ${o.done ? "done" : ""}"><button class="chk" data-act="goalToggle" data-g="${kind}:${a}:${b}" aria-pressed="${!!o.done}" aria-label="Done">✓</button><span>${esc(o.t)}</span><button class="gtag ${o.tag ? "" : "guess"}" data-act="goalTag" data-g="${kind}:${a}:${b}" aria-label="Chart tag, tap to change">${tg === "-" ? "+ tag" : gl(tg) + " " + (tg === "Asc" ? "Rising" : tg)}</button></div>`; };
+  const item = (kind, a, b, o) => { const tg = goalTagOf(o); if (goalFilter && tg !== goalFilter) return ""; return `<div class="gi ${o.done ? "done" : ""}"><button class="chk" data-act="goalToggle" data-g="${kind}:${a}:${b}" aria-pressed="${!!o.done}" aria-label="Done">✓</button><span>${esc(o.t)}</span><button class="gtag ${o.tag ? "" : "guess"}" data-act="goalTag" data-g="${kind}:${a}:${b}" aria-label="Chart tag, tap to change">${tg === "-" ? "+ tag" : gl(tg) + " " + (tg === "Asc" ? "Rising" : tg)}</button><button class="gdate ${o.due ? "set" : ""}" data-act="goalDate" data-g="${kind}:${a}:${b}" aria-label="Target date">${o.due ? "📅 " + shortDate(o.due) : "＋ date"}</button></div>`; };
   const phases = g.phases.map((p, i) => { const dn = p.bullets.filter(b => b.done).length; return `<div class="ph" style="--pc:${PC[i % 4]}"><div><span class="no">${pad(i + 1)}</span><span class="per">${esc(p.period)}</span></div><div><h3>${esc(p.title)}</h3><div class="prog">${dn} of ${p.bullets.length} done</div></div><div class="gi-list">${p.bullets.map((o, j) => item("p" + i, i, j, o)).join("")}</div></div>`; }).join("");
   $("#goalsView").innerHTML = weekStrip() + `<div class="gfilter">${["", ...GTAGS].map(t => `<button class="chip" data-act="goalFilter" data-t="${t}" aria-pressed="${goalFilter === t}">${t ? gl(t) + " " + (t === "Asc" ? "Rising" : t) : "All"}</button>`).join("")}</div><div class="goals ${L}">
     <div class="g-head"><h2>${esc(g.headline)}</h2><div class="sub">${esc(g.subhead)}</div></div>
@@ -1915,7 +2006,7 @@ function openGoalsEdit() {
 function closeGoalsEdit() { editingGoals = false; $("#goalsEdit").hidden = true; $("#goalsView").hidden = false; renderGoals(); }
 function saveGoalsEdit() {
   const lines = v => v.split("\n").map(x => x.trim()).filter(Boolean);
-  const keep = (old, text) => { const o = old.find(x => x.t === text) || {}; const r = { t: text, done: !!o.done }; if (o.tag) r.tag = o.tag; return r; };
+  const keep = (old, text) => { const o = old.find(x => x.t === text) || {}; const r = { t: text, done: !!o.done }; if (o.tag) r.tag = o.tag; if (o.due) r.due = o.due; return r; };
   update("goals", g => {
     g.headline = $("#eHead").value; g.subhead = $("#eSub").value; g.motto = $("#eMotto").value;
     g.phases.forEach((p, i) => { p.period = $(`[data-e=period${i}]`).value; p.title = $(`[data-e=title${i}]`).value; p.bullets = lines($(`[data-e=bul${i}]`).value).map(t => keep(p.bullets, t)); });
@@ -2336,7 +2427,7 @@ function focusTick() {
 /* ---------- tabs + home snapshot ---------- */
 const NAV = [
   ["Productivity", [["home", "🏠", "Home", 1], ["cal", "📅", "Calendar", 1], ["todo", "✅", "To-do", 1], ["biz", "💼", "Business", 1], ["notes", "📝", "Notes"]]],
-  ["Vision", [["goals", "🎯", "Goals"], ["vision", "🌠", "Vision board"], ["astro", "🌙", "Astrology"]]],
+  ["Vision", [["goals", "🎯", "Goals"], ["vision", "🌠", "Vision board"], ["tbr", "📚", "Reading list"], ["astro", "🌙", "Astrology"]]],
   ["Wellness", [["habits", "🔁", "Habits"], ["health", "🏃", "Health and rings"], ["meals", "🍽", "Meals"], ["grat", "💛", "Gratitude"]]],
   ["Life", [["homelife", "🏡", "Home and life"], ["money", "💰", "Money"]]],
   ["People", [["parents", "🩺", "Parents"], ["kids", "🧒", "Kids"]]]
@@ -2358,13 +2449,14 @@ const NAV_SVG = {
   money: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   parents: '<path d="M20.8 8.7c0 5-8.8 11-8.8 11s-8.8-6-8.8-11A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.8 2.2Z"/><path d="M8 11h2l1-2 2 5 1-3h2"/>',
   kids: '<path d="M12 3 14 8l5 2-5 2-2 5-2-5-5-2 5-2 2-5Z"/><path d="m19 15 .8 1.8 1.7.7-1.7.7L19 20l-.8-1.8-1.7-.7 1.7-.7L19 15Z"/>',
+  tbr: '<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2V5Z"/><path d="M4 20a2 2 0 0 1 2-2h13v3H6a2 2 0 0 1-2-1ZM9 7.5h6"/>',
   more: '<path d="M4 6h16M4 12h16M4 18h16"/>'
 };
 const navIcon = key => `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_SVG[key] || NAV_SVG.notes}</svg>`;
 const TABS = NAV.flatMap(g => g[1].map(p => p[0]));
 (function buildNav() {
   const bd = { todo: "planBdg", biz: "bizBdg" };
-  $("#tabbar").innerHTML = `<div class="navlogo">Virginia</div>` + NAV.map(g => `<div class="ngrp">${g[0]}</div>` + g[1].map(p => `<button class="nb${p[3] ? " pri" : ""}" data-act="goTab" data-tab="${p[0]}" aria-selected="${p[0] === "home"}"><span class="ti">${navIcon(p[0])}</span><span class="nl">${p[2]}</span>${bd[p[0]] ? `<b class="bdg" id="${bd[p[0]]}" hidden></b>` : ""}</button>`).join("")).join("") + `<button class="nb more" data-act="navMore" aria-label="All pages"><span class="ti">${navIcon("more")}</span><span class="nl">More</span></button>`;
+  $("#tabbar").innerHTML = `<div class="navlogo">Virginia</div><button class="navhide" data-act="navHide" aria-label="Hide menu" title="Hide menu">‹</button>` + NAV.map(g => `<div class="ngrp">${g[0]}</div>` + g[1].map(p => `<button class="nb${p[3] ? " pri" : ""}" data-act="goTab" data-tab="${p[0]}" aria-selected="${p[0] === "home"}"><span class="ti">${navIcon(p[0])}</span><span class="nl">${p[2]}</span>${bd[p[0]] ? `<b class="bdg" id="${bd[p[0]]}" hidden></b>` : ""}</button>`).join("")).join("") + `<button class="nb more" data-act="navMore" aria-label="All pages"><span class="ti">${navIcon("more")}</span><span class="nl">More</span></button>`;
 })();
 let curTab = "home", greetTxt = "";
 function setGreet() {
@@ -2599,6 +2691,7 @@ const setS = fn => update("settings", s => fn(s));
 const MD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const money = n => "$" + (Math.round(Number(n || 0) * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function renderExtras() {
+  try { renderTbr(); } catch (e) {}
   const S = state.settings; if (!S || !$("#noteList")) return;
   [["notes", "#noteList", "No notes yet. Jot one above."], ["vision", "#visionList", "Add the first picture of the life you're building, in words."]].forEach(([k, sel, em]) => {
     const a = S[k] || []; $(sel).innerHTML = a.length ? a.map(n => `<div class="stk">${esc(n.text)}<button class="stk-x" data-act="stickDel" data-k="${k}" data-id="${n.id}" aria-label="Delete">✕</button></div>`).join("") : `<div class="empty" style="color:var(--onbg2)">${em}</div>`; });
@@ -2667,6 +2760,74 @@ async function signInFlow() {
       : "Sign-in problem: " + (e.message || e.code);
   }
 }
+
+/* ---------- v114: month goals, reading list, menu hide ---------- */
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const shortDate = k => new Date(k + "T00:00").toLocaleDateString([], { month: "short", day: "numeric" });
+const goalAt = (g, s) => { const [k, a, j] = s.split(":"); return k === "a" ? g.actions[+j] : g.phases[+a].bullets[+j]; };
+function renderMonthGoals() {
+  if (!$("#mgList") || !state.goals) return;
+  const g = state.goals, y = monthRef.getFullYear(), m = monthRef.getMonth(), pre = y + "-" + String(m + 1).padStart(2, "0");
+  const all = [];
+  g.actions.forEach((o, j) => all.push({ o, id: "a:0:" + j, from: "What I'm doing now" }));
+  g.phases.forEach((p, i) => p.bullets.forEach((o, j) => all.push({ o, id: "p" + i + ":" + i + ":" + j, from: p.period })));
+  const list = all.filter(x => x.o.due && x.o.due.startsWith(pre)).sort((a, b) => a.o.due.localeCompare(b.o.due));
+  const name = monthRef.toLocaleDateString([], { month: "long" });
+  $("#mgTitle").textContent = name + " goals";
+  const dn = list.filter(x => x.o.done).length;
+  $("#mgSum").textContent = list.length ? dn + " of " + list.length + " done" : "";
+  $("#mgList").innerHTML = list.length ? list.map(x => `<div class="gi ${x.o.done ? "done" : ""}"><button class="chk" data-act="goalToggle" data-g="${x.id}" aria-pressed="${!!x.o.done}" aria-label="Done">✓</button><span>${esc(x.o.t)}<small class="muted"> · ${esc(x.from)}</small></span><button class="gdate set" data-act="goalDate" data-g="${x.id}" aria-label="Change target date">📅 ${shortDate(x.o.due)}</button></div>`).join("") : `<div class="empty">No goals dated in ${esc(name)} yet. Add one below, or tap ＋ date on the Goals page.</div>`;
+  const d = $("#mgDate"); if (d && !d.dataset.touched) { const t = dKey(); d.value = t.startsWith(pre) ? t : pre + "-01"; }
+}
+/* reading list */
+let tbrFilter = "all";
+const BOOK_ST = { want: "Want to read", reading: "Reading now", done: "Finished" };
+const DEMO_BOOKS = [{ title: "The Remains of the Day", author: "Kazuo Ishiguro", year: 1989, pages: 258, cover: "", subjects: ["Fiction", "Butlers", "England"] }, { title: "Atomic Habits", author: "James Clear", year: 2018, pages: 306, cover: "", subjects: ["Habits", "Self-help"] }];
+function bookCover(b) {
+  const t = esc(b.title || "");
+  return b.cover ? `<img class="bk-img" src="${esc(b.cover)}" alt="Cover of ${t}" loading="lazy" referrerpolicy="no-referrer" data-t="${t}">` : `<div class="bk-img bk-blank"><span>${t}</span></div>`;
+}
+document.addEventListener("error", e => { const i = e.target; if (i && i.classList && i.classList.contains("bk-img") && i.tagName === "IMG") { const d = document.createElement("div"); d.className = "bk-img bk-blank"; d.innerHTML = "<span>" + (i.dataset.t || "") + "</span>"; i.replaceWith(d); } }, true);
+function renderTbr() {
+  const S = state.settings; if (!S || !$("#tbrList")) return;
+  const all = S.tbr || [], cnt = k => k === "all" ? all.length : all.filter(b => b.status === k).length;
+  $("#tbrFilters").innerHTML = [["all", "All"], ["want", "Want to read"], ["reading", "Reading now"], ["done", "Finished"]].map(([k, l]) => `<button class="chip" data-act="tbrFilter" data-k="${k}" aria-pressed="${tbrFilter === k}">${l} (${cnt(k)})</button>`).join("");
+  const rank = { reading: 0, want: 1, done: 2 };
+  const list = all.filter(b => tbrFilter === "all" || b.status === tbrFilter).map((b, i) => [b, i]).sort((x, y) => rank[x[0].status] - rank[y[0].status] || x[1] - y[1]).map(x => x[0]);
+  $("#tbrSum").textContent = all.length ? cnt("want") + " to read · " + cnt("reading") + " reading · " + cnt("done") + " finished" : "Books I want to read.";
+  $("#tbrList").innerHTML = list.length ? list.map(b => `<article class="bk st-${b.status}"><span class="bk-ribbon" title="${BOOK_ST[b.status]}"></span><div class="bk-cover">${bookCover(b)}</div><div class="bk-body"><div class="bk-title">${esc(b.title)}</div><div class="bk-author">${esc(b.author || "Author unknown")}</div><div class="bk-meta">${[b.pages ? b.pages + " pages" : "", b.year || ""].filter(Boolean).join(" · ")}</div>${(b.subjects || []).length ? `<div class="bk-tags">${b.subjects.slice(0, 3).map(s => `<span>${esc(s)}</span>`).join("")}</div>` : ""}<div class="bk-note ${b.note ? "" : "empty"}">${b.note ? esc(b.note) : "Why I want to read it…"}</div><div class="bk-act"><button class="chip" data-act="bookStatus" data-id="${b.id}">${BOOK_ST[b.status]} ↻</button><button class="ghost small" data-act="bookNote" data-id="${b.id}">Note</button><button class="xbtn" data-act="bookDel" data-id="${b.id}" aria-label="Remove ${esc(b.title)}">✕</button></div></div></article>`).join("") : `<div class="empty">${all.length ? "Nothing here yet." : "Search for your first book above."}</div>`;
+}
+let bookHits = [];
+function addBook(x) { setS(s => { (s.tbr = s.tbr || []).unshift({ id: uid(), title: x.title, author: x.author || "", year: x.year || "", pages: x.pages || "", cover: x.cover || "", subjects: x.subjects || [], status: "want", note: "", added: Date.now() }); }); }
+Object.assign(ACT, {
+  monthGo: b => { monthRef = new Date(monthRef.getFullYear(), +b.dataset.m, 1); renderMonth(); },
+  mgAdd: () => { const t = $("#mgText").value.trim(); if (!t) { $("#mgText").focus(); return; } const d = $("#mgDate").value; $("#mgText").value = ""; update("goals", g => g.actions.push({ t, done: false, due: d })); },
+  goalDate: b => { const o = goalAt(state.goals, b.dataset.g); openSheet("Target date", `<p class="muted tiny" style="margin:0 0 8px">${esc(o.t)}</p><input type="date" id="gdIn" value="${esc(o.due || "")}"><div class="row" style="margin-top:12px"><button class="primary" data-act="goalDateSave" data-g="${b.dataset.g}">Save</button><button class="ghost" data-act="goalDateSave" data-g="${b.dataset.g}" data-clear="1">Clear date</button></div>`); },
+  goalDateSave: b => { const v = b.dataset.clear ? "" : $("#gdIn").value; update("goals", g => { const o = goalAt(g, b.dataset.g); if (v) o.due = v; else delete o.due; }); closeSheet(); },
+  tbrFilter: b => { tbrFilter = b.dataset.k; renderTbr(); },
+  bookSearch: async () => {
+    const q = $("#bookQ").value.trim(), box = $("#bookHits"); if (!q) { $("#bookQ").focus(); return; }
+    box.innerHTML = `<div class="empty">Searching…</div>`;
+    try {
+      let docs;
+      if (DEMO) docs = DEMO_BOOKS.map(b => ({ ...b }));
+      else { const r = await fetch("https://openlibrary.org/search.json?limit=6&fields=title,author_name,first_publish_year,number_of_pages_median,cover_i,subject&q=" + encodeURIComponent(q)); const j = await r.json(); docs = (j.docs || []).map(d => ({ title: d.title, author: (d.author_name || [])[0] || "", year: d.first_publish_year || "", pages: d.number_of_pages_median || "", cover: d.cover_i ? "https://covers.openlibrary.org/b/id/" + d.cover_i + "-M.jpg" : "", subjects: (d.subject || []).filter(s => s.length < 28).slice(0, 3) })); }
+      bookHits = docs;
+    } catch (e) { bookHits = []; }
+    box.innerHTML = (bookHits.length ? bookHits.map((b, i) => `<div class="bkhit">${bookCover(b)}<div><b>${esc(b.title)}</b><div class="muted tiny">${esc(b.author)}${b.year ? " · " + b.year : ""}${b.pages ? " · " + b.pages + " pages" : ""}</div></div><button class="primary small" data-act="bookPick" data-i="${i}">Add</button></div>`).join("") : `<div class="empty">No matches found, or the search is offline.</div>`) + `<div class="bkhit-x"><button class="ghost small" data-act="bookManual">Add “${esc(q)}” just as typed</button><button class="ghost small" data-act="bookHitsClear">Close results</button></div>`;
+  },
+  bookPick: b => { const x = bookHits[+b.dataset.i]; if (x) addBook(x); $("#bookHits").innerHTML = ""; $("#bookQ").value = ""; },
+  bookManual: () => { const q = $("#bookQ").value.trim(); if (q) addBook({ title: q }); $("#bookHits").innerHTML = ""; $("#bookQ").value = ""; },
+  bookHitsClear: () => { $("#bookHits").innerHTML = ""; },
+  bookStatus: b => setS(s => { const x = (s.tbr || []).find(k => k.id === b.dataset.id); if (x) x.status = x.status === "want" ? "reading" : x.status === "reading" ? "done" : "want"; }),
+  bookDel: b => setS(s => { s.tbr = (s.tbr || []).filter(k => k.id !== b.dataset.id); }),
+  bookNote: b => { const x = (state.settings.tbr || []).find(k => k.id === b.dataset.id); if (!x) return; openSheet("Why this book?", `<textarea id="bkNote" maxlength="400" rows="4" placeholder="Who told you about it? What do you hope to get from it?">${esc(x.note || "")}</textarea><div class="row" style="margin-top:12px"><button class="primary" data-act="bookNoteSave" data-id="${x.id}">Save</button></div>`); },
+  bookNoteSave: b => { const v = $("#bkNote").value.trim(); setS(s => { const x = (s.tbr || []).find(k => k.id === b.dataset.id); if (x) x.note = v; }); closeSheet(); },
+  navHide: () => { const on = document.body.classList.toggle("navhid"); try { localStorage.setItem("navhid", on ? "1" : ""); } catch (e) {} }
+});
+try { if (localStorage.getItem("navhid")) document.body.classList.add("navhid"); } catch (e) {}
+(function () { const b = document.createElement("button"); b.id = "navShow"; b.dataset.act = "navHide"; b.setAttribute("aria-label", "Show menu"); b.title = "Show menu"; b.textContent = "☰"; document.body.appendChild(b); })();
+
 async function boot() {
   applyTheme(); setGreet();
   $("#themeSel").value = localStorage.getItem("palette") || "garden";
