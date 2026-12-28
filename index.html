@@ -747,6 +747,7 @@ html[data-theme=garden] .top .eyebrow{color:#2c372c;font-size:14px;font-weight:7
 .hc.fut{opacity:.35}
 .hc.now{outline:2px solid var(--gold);outline-offset:1px}
 @media(min-width:700px){.heat{grid-auto-columns:17px;grid-template-rows:repeat(7,17px);gap:4px;justify-content:start}.hc{aspect-ratio:auto}}
+#tabbar .navlogo{font-size:27px!important;line-height:1.05;padding-right:40px}
 </style>
 </head>
 <body data-tab="home">
@@ -2505,9 +2506,18 @@ const NAV_SVG = {
 };
 const navIcon = key => `<svg viewBox="0 0 24 24" aria-hidden="true">${NAV_SVG[key] || NAV_SVG.notes}</svg>`;
 const TABS = NAV.flatMap(g => g[1].map(p => p[0]));
+const NAV_PHRASES = ["Let's get it done", "Pick one. Do one.", "What's next, Virginia?", "One thing at a time", "Choose your win"];
+let navPhraseNow = "";
+function navPhrase() {
+  if (navPhraseNow) return navPhraseNow;
+  let last = -1; try { last = +localStorage.getItem("navPhraseI"); } catch (e) {}
+  let i = Math.floor(Math.random() * NAV_PHRASES.length); if (i === last) i = (i + 1) % NAV_PHRASES.length;
+  try { localStorage.setItem("navPhraseI", String(i)); } catch (e) {}
+  return (navPhraseNow = NAV_PHRASES[i]);
+}
 (function buildNav() {
   const bd = { todo: "planBdg", biz: "bizBdg" };
-  $("#tabbar").innerHTML = `<div class="navlogo">Virginia</div><button class="navhide" data-act="navHide" aria-label="Hide menu" title="Hide menu">‹</button>` + NAV.map(g => `<div class="ngrp">${g[0]}</div>` + g[1].map(p => `<button class="nb${p[3] ? " pri" : ""}" data-act="goTab" data-tab="${p[0]}" aria-selected="${p[0] === "home"}"><span class="ti">${navIcon(p[0])}</span><span class="nl">${p[2]}</span>${bd[p[0]] ? `<b class="bdg" id="${bd[p[0]]}" hidden></b>` : ""}</button>`).join("")).join("") + `<button class="nb more" data-act="navMore" aria-label="All pages"><span class="ti">${navIcon("more")}</span><span class="nl">More</span></button>`;
+  $("#tabbar").innerHTML = `<div class="navlogo">${esc(navPhrase())}</div><button class="navhide" data-act="navHide" aria-label="Hide menu" title="Hide menu">‹</button>` + NAV.map(g => `<div class="ngrp">${g[0]}</div>` + g[1].map(p => `<button class="nb${p[3] ? " pri" : ""}" data-act="goTab" data-tab="${p[0]}" aria-selected="${p[0] === "home"}"><span class="ti">${navIcon(p[0])}</span><span class="nl">${p[2]}</span>${bd[p[0]] ? `<b class="bdg" id="${bd[p[0]]}" hidden></b>` : ""}</button>`).join("")).join("") + `<button class="nb more" data-act="navMore" aria-label="All pages"><span class="ti">${navIcon("more")}</span><span class="nl">More</span></button>`;
 })();
 let curTab = "home", greetTxt = "";
 function setGreet() {
