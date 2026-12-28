@@ -392,6 +392,13 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
 .gearmenu{position:absolute;right:0;top:calc(100% + 4px);z-index:45;flex-direction:column;align-items:stretch;gap:8px;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
 .gearmenu[hidden]{display:none}
 .gearmenu select{width:100%}
+.nrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.nrow:first-child{border-top:0;padding-top:2px}
+.nrow-t{flex:1;min-width:0;font-size:15px}
+.nrow-t small{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.35}
+.nrow-c{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.nrow input[type=time]{min-height:34px;padding:0 6px;font-size:14px;width:126px}
+.nrow input[type=number]{min-height:34px;padding:0 6px;font-size:14px;width:56px;text-align:center}
 .pane{gap:10px}
 .seg,.col{gap:10px}
 .card{padding:10px 14px;border-top-width:3px;border-radius:14px}
@@ -778,6 +785,7 @@ button,input,select,textarea{font-family:inherit}
         <option value="garden">Garden Corners</option><option value="fleurs">Fleurs de Paris</option><option value="wine">Wine and blush</option><option value="sage">Sage green</option><option value="sunrise">Warm sunrise</option>
         <option value="midnight">Midnight blue</option><option value="evening">Dark mode</option><option value="auto">Match my device</option>
       </select>
+      <button class="ghost small" data-act="notifOpen">🔔 Notifications</button>
       <button class="ghost small" data-act="refresh">Refresh</button>
       <button class="ghost small" id="signOutBtn" data-act="signOut">Sign out</button>
     </div>
@@ -1138,6 +1146,15 @@ const LAT = 32.5252, LON = -93.7502;           // Shreveport
 // Calendar colors: the name must match the names used in the Cloudflare helper (CAL_LINKS)
 const CAL_COLORS = { Me: "#7e57c2", Kids: "#2fa866", CMM: "#3f7fd1", Parents: "#e08a3c", Home: "#e0568f" };
 const SECTIONS = ["Household", "Work", "AI Consulting", "Personal", "Parents", "Kids"];
+// The VAPID PUBLIC key. Safe to publish - it is the half your phone needs to trust the helper.
+// Its private half lives only in the Cloudflare secret VAPID_PRIVATE_KEY.
+const VAPID_PUBLIC_KEY = "BLpzEpCstF3q9s68pmAUyJ2Zb6VsQ-CDK-VVjkx3wveKyd9Ak8AZ2P7bRwoFV4f92OLL0Rxmg7nzpeNsnzeeToA";
+// To-dos in these sections are never put in the snapshot the helper receives.
+const PRIVATE_SECTIONS = ["Parents", "Kids"];
+const NOTIF_DEF = () => ({ on: true, tz: "America/Chicago", brief: { on: true, time: "07:00" }, events: { on: true, lead: 15 }, due: { on: true, time: "16:00" }, cals: null });
+const fillNotif = raw => { const d = NOTIF_DEF(), n = Object.assign(d, raw && typeof raw === "object" ? raw : {});
+  ["brief", "events", "due"].forEach(k => n[k] = Object.assign(NOTIF_DEF()[k], n[k] && typeof n[k] === "object" ? n[k] : {}));
+  if (!Array.isArray(n.cals)) n.cals = null; return n; };
 /* ================================================================================ */
 
 const DEMO = location.hash === "#demo";
@@ -1180,7 +1197,7 @@ const DEFAULTS = {
   goals: () => clone(DEFAULT_GOALS),
   parents: () => ({ meds: [], docs: [] }),
   home: () => ({ dinner: { date: "", text: "" }, grocery: [], countdowns: [], bills: [], follow: [], presets: [], workoutDays: [], energy: {}, wins: { date: "", items: [] }, doneLog: {}, dayClosed: "", resetSeen: "" }),
-  settings: () => ({ theme: "sage", layout: "timeline", waterGoal: 100, macroGoals: { p: "", c: "", f: "", cal: "" }, ringGoals: { move: 600, ex: 60, stand: 12, workoutMin: 30 } })
+  settings: () => ({ theme: "sage", layout: "timeline", waterGoal: 100, macroGoals: { p: "", c: "", f: "", cal: "" }, ringGoals: { move: 600, ex: 60, stand: 12, workoutMin: 30 }, notif: NOTIF_DEF() })
 };
 const DEF_HABITS = () => ({ water: [], macros: [], workout: { done: false, note: "" }, health: null });
 const PATH = { todos: ["dashboard", "todos"], dump: ["dashboard", "dump"], top3: ["dashboard", "top3"], tracker: ["dashboard", "tracker"], goals: ["dashboard", "goals"], parents: ["dashboard", "parents"], home: ["dashboard", "home"], settings: ["dashboard", "settings"] };
@@ -1221,7 +1238,7 @@ function normalize(key) {
     g.phases.forEach(p => p.bullets = fix(p.bullets)); g.actions = fix(g.actions);
     g.horizon = (g.horizon || []).map(h => Array.isArray(h) ? { area: h[0], goal: h[1] } : h);
   }
-  if (key === "settings") state.settings = Object.assign(DEFAULTS.settings(), state.settings);
+  if (key === "settings") { state.settings = Object.assign(DEFAULTS.settings(), state.settings); state.settings.notif = fillNotif(state.settings.notif); }
 }
 function applyDoc(key, data) {
   state[key] = data ? Object.assign(DEFAULTS[key](), data) : DEFAULTS[key]();
@@ -1263,6 +1280,7 @@ window.addEventListener("offline", () => { online = false; syncUI(); });
 function update(key, fn) { fn(state[key]); persist(key); renderFor(key); }
 function renderFor(key) {
   try { renderSnap(); } catch (e) { /* snapshot is best-effort */ }
+  if (key === "todos" || key === "top3" || key === "settings") { try { queueSnapshot(); } catch (e) {} }
   ({ todos: () => { renderTodos(); renderTop3(); renderTimeline(); }, dump: renderDump, top3: () => { renderTop3(); renderTodos(); renderTimeline(); }, tracker: renderTracker, goals: renderGoals, parents: renderParents, home: renderHome,
      settings: () => { applyTheme(); renderExtras(); renderKids(); renderHabits(); renderGoals(); renderTracker(); renderAstro(); renderStars(); renderGoals(); renderMonth(); } })[key]();
 }
@@ -2826,9 +2844,11 @@ function startApp() {
     Object.keys(DEFAULTS).forEach(renderFor); subscribeHabits(); rollTop3();
   } else subscribe();
   tick(); syncUI(); primeCalendars(); loadCalendars(); loadWeather(); importInbox(); importHealth();
+  initPush(); setTimeout(() => goToHash(location.hash), 400);
+  setInterval(() => postSnapshot(), 15 * 60000);
   setInterval(tick, 60000); setInterval(() => { if (!document.hidden) renderCalendars(); }, 60000);
   setInterval(loadCalendars, 10 * 60000); setInterval(importInbox, 3 * 60000); setInterval(importHealth, 5 * 60000); setInterval(loadWeather, 30 * 60000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); loadCalendars(); importInbox(); importHealth(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); loadCalendars(); importInbox(); importHealth(); postSnapshot(); } });
 }
 function showGate(msg) { $("#app").hidden = true; $("#gate").hidden = false; if (msg) $("#gateMsg").textContent = msg; }
 async function signInFlow() {
@@ -2911,6 +2931,171 @@ Object.assign(ACT, {
 });
 try { if (localStorage.getItem("navhid")) document.body.classList.add("navhid"); } catch (e) {}
 (function () { const b = document.createElement("button"); b.id = "navShow"; b.dataset.act = "navHide"; b.setAttribute("aria-label", "Show menu"); b.title = "Show menu"; b.textContent = "☰"; document.body.appendChild(b); })();
+
+/* ================================================================================
+   PUSH NOTIFICATIONS (v116)
+   The page holds only the VAPID *public* key. No secret, no passphrase, no
+   calendar link and nothing personal lives here or in sw.js.
+   ================================================================================ */
+let swReg = null, pushSub = null;
+
+const pushCapable = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isApple = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isHomeScreen = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const notifPerm = () => (window.Notification ? Notification.permission : "unsupported");
+const deviceLabel = () => /iPhone/.test(navigator.userAgent) ? "iPhone" : /iPad/.test(navigator.userAgent) ? "iPad" : /Macintosh|Mac OS/.test(navigator.userAgent) ? "Mac" : "Browser";
+const notif = () => fillNotif(state.settings && state.settings.notif);
+
+function urlB64ToBytes(s) {
+  const pad = "=".repeat((4 - s.length % 4) % 4);
+  const raw = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+async function pushPost(path, body) {
+  if (DEMO || !auth || !auth.currentUser) return null;
+  const tok = await auth.currentUser.getIdToken();
+  return fetch(WORKER_URL + path, { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+/* ---------- the small snapshot the helper needs (it can't read Firestore) ---------- */
+let snapTimer = null, lastSnapJSON = "";
+function queueSnapshot() { clearTimeout(snapTimer); snapTimer = setTimeout(() => postSnapshot(), 4000); }
+function snapshotBody() {
+  const today = dKey(), horizon = dKey(addDays(new Date(), 7));
+  return {
+    day: today,
+    top3: t3Open().map(x => t3Text(x)).filter(Boolean).slice(0, 3),
+    todos: state.todos.items
+      .filter(i => !i.done && i.due && i.due >= today && i.due <= horizon && !PRIVATE_SECTIONS.includes(i.section))
+      .map(i => ({ t: i.text, due: i.due })).slice(0, 60),
+    notif: notif()
+  };
+}
+async function postSnapshot(force) {
+  if (DEMO || !auth || !auth.currentUser) return;
+  if (!force && !(fresh.has("todos") && fresh.has("top3") && fresh.has("settings"))) return;
+  const body = snapshotBody();
+  const js = JSON.stringify(body);
+  if (!force && js === lastSnapJSON) return;
+  try { const r = await pushPost("push/snapshot", body); if (r && r.ok) lastSnapJSON = js; } catch (e) {}
+}
+
+/* ---------- this device's subscription ---------- */
+async function sendSubscription(sub) {
+  try { await pushPost("push/subscribe", { subscription: sub.toJSON(), label: deviceLabel() }); } catch (e) {}
+}
+async function initPush() {
+  if (DEMO || !("serviceWorker" in navigator)) return;
+  try {
+    swReg = await navigator.serviceWorker.register("sw.js", { scope: "./" });
+    if (window.PushManager) {
+      pushSub = await swReg.pushManager.getSubscription();
+      if (pushSub && notifPerm() === "granted") { await sendSubscription(pushSub); await postSnapshot(true); }
+    }
+  } catch (e) {}
+  notifRender();
+}
+async function notifEnable() {
+  if (!pushCapable()) { toast("This browser can't show notifications."); return; }
+  try { if (!swReg) swReg = await navigator.serviceWorker.register("sw.js", { scope: "./" }); }
+  catch (e) { toast("Couldn't start the notifier. Reload and try again."); return; }
+  let perm;
+  try { perm = await Notification.requestPermission(); } catch (e) { perm = notifPerm(); }
+  if (perm !== "granted") { notifRender(); toast(perm === "denied" ? "Notifications are blocked for this site." : "Not turned on yet."); return; }
+  try {
+    await navigator.serviceWorker.ready;
+    pushSub = await swReg.pushManager.getSubscription() ||
+      await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToBytes(VAPID_PUBLIC_KEY) });
+  } catch (e) { notifRender(); toast("Couldn't subscribe: " + (e.message || e)); return; }
+  await sendSubscription(pushSub);
+  await postSnapshot(true);
+  notifRender();
+  toast("Notifications are on for this device 🌿");
+}
+
+/* ---------- the settings sheet ---------- */
+const allCals = () => [...new Set([...(calNames || []), ...Object.keys(CAL_COLORS)])];
+function notifHTML() {
+  const N = notif(), p = notifPerm();
+  let head;
+  if (!pushCapable()) {
+    head = isApple() && !isHomeScreen()
+      ? `<div class="card"><b>One step first</b><div class="tiny" style="margin-top:8px;line-height:1.55">On iPhone and iPad, notifications only work once the dashboard is on your Home Screen (iOS 16.4 or later).<br><br>Tap <b>Share</b> at the bottom of Safari → <b>Add to Home Screen</b>. Then open the dashboard from that new icon and come back here.</div></div>`
+      : `<div class="card"><b>Not available here</b><div class="tiny" style="margin-top:8px">This browser can't show notifications. Try Safari or Chrome.</div></div>`;
+  } else if (p === "denied") {
+    head = `<div class="card"><b>Blocked</b><div class="tiny" style="margin-top:8px;line-height:1.55">Notifications are switched off for this site. On iPhone: Settings → Notifications → Dashboard. On a Mac: Safari → Settings → Websites → Notifications. Then come back here.</div></div>`;
+  } else if (p !== "granted" || !pushSub) {
+    head = `<div class="card"><b>Turn on notifications</b><div class="tiny" style="margin-top:8px;line-height:1.55">You'll be asked for permission once. Nothing is sent until you say yes, and you can turn it off again here any time.</div><div class="btns"><button class="primary" data-act="notifEnable">Turn on notifications</button></div></div>`;
+  } else {
+    head = `<div class="card"><b>On for this ${esc(deviceLabel())} ✓</b><div class="tiny" style="margin-top:8px">Turn it on separately on each device you want notified.</div><div class="btns"><button class="ghost small" data-act="notifTest">Send a test</button><button class="ghost small" data-act="notifOff">Turn off here</button></div></div>`;
+  }
+  if (!(pushCapable() && p === "granted" && pushSub)) return head;
+
+  const row = (k, label, sub, ctrl) => `<div class="nrow"><div class="nrow-t">${label}<small>${sub}</small></div><div class="nrow-c">${ctrl}</div><button class="chip" data-act="notifToggle" data-k="${k}" aria-pressed="${N[k].on}">${N[k].on ? "On" : "Off"}</button></div>`;
+  const cals = allCals();
+  const ticked = c => !N.cals || N.cals.includes(c);
+  return head + `<div class="card" style="margin-top:12px">
+    <div class="nrow"><div class="nrow-t"><b>All notifications</b><small>The master switch for every device</small></div><div class="nrow-c"></div><button class="chip" data-act="notifToggle" data-k="on" aria-pressed="${N.on}">${N.on ? "On" : "Off"}</button></div>
+    ${row("brief", "Morning briefing", "Your Top 3 and your first event", `<input type="time" data-nt="brief" value="${esc(N.brief.time)}" aria-label="Briefing time">`)}
+    ${row("events", "Event reminder", "Ahead of each event today", `<input type="number" min="1" max="120" step="1" data-nl="1" value="${N.events.lead}" aria-label="Minutes before an event"><span class="tiny muted">min before</span>`)}
+    ${row("due", "Due today", "Only if something is still open", `<input type="time" data-nt="due" value="${esc(N.due.time)}" aria-label="Due today time">`)}
+    <div class="tiny muted" style="margin-top:10px">All times are ${esc(String(N.tz).replace("America/", "").replace(/_/g, " "))}.</div>
+  </div>
+  <div class="card" style="margin-top:12px"><span class="eyebrow">Calendars that send event reminders</span>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">${cals.map(c => `<button class="chip" data-act="notifCal" data-c="${esc(c)}" aria-pressed="${ticked(c)}">${esc(c)}</button>`).join("")}</div>
+  </div>
+  <div class="tiny muted" style="margin-top:12px;line-height:1.5">Nothing from your Parents or Kids to-do lists is ever sent, and medication details never leave the dashboard.</div>`;
+}
+function notifRender() { const el = $("#notifBody"); if (el) el.innerHTML = notifHTML(); }
+function setNotif(fn) {
+  update("settings", s => { s.notif = fillNotif(s.notif); fn(s.notif); });
+  notifRender(); postSnapshot(true);
+}
+
+Object.assign(ACT, {
+  notifOpen: () => { const m = $("#gearMenu"); if (m) m.hidden = true; openSheet("Notifications", `<div id="notifBody">${notifHTML()}</div>`); },
+  notifEnable: () => { notifEnable(); },
+  notifTest: async () => {
+    try {
+      const r = await pushPost("push/test", {});
+      const j = r ? await r.json() : null;
+      toast(j && j.sent ? `Test sent to ${j.sent} device${j.sent === 1 ? "" : "s"}.` : "Nothing went out. Check the Cloudflare keys.");
+    } catch (e) { toast("Couldn't reach the helper."); }
+  },
+  notifOff: async () => {
+    if (pushSub) {
+      try { await pushPost("push/unsubscribe", { endpoint: pushSub.endpoint }); } catch (e) {}
+      try { await pushSub.unsubscribe(); } catch (e) {}
+      pushSub = null;
+    }
+    notifRender(); toast("Notifications are off on this device.");
+  },
+  notifToggle: b => { const k = b.dataset.k; setNotif(n => { if (k === "on") n.on = !n.on; else n[k].on = !n[k].on; }); },
+  notifCal: b => {
+    const c = b.dataset.c;
+    setNotif(n => {
+      let list = Array.isArray(n.cals) ? n.cals.slice() : allCals();
+      n.cals = list.includes(c) ? list.filter(x => x !== c) : list.concat([c]);
+    });
+  }
+});
+document.addEventListener("change", e => {
+  const d = e.target.dataset || {};
+  if (d.nt) { const v = e.target.value; if (/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) setNotif(n => { n[d.nt].time = v; }); }
+  else if (d.nl) { const v = Math.min(120, Math.max(1, parseInt(e.target.value, 10) || 15)); setNotif(n => { n.events.lead = v; }); }
+});
+
+/* ---------- tapping a notification lands on the right page ---------- */
+function goToHash(h) {
+  const id = String(h || "").replace(/^#/, "");
+  if (!id || id === "demo") return;
+  if (TABS.includes(id)) { showTab(id); return; }
+  const el = document.getElementById(id), pane = el && el.closest(".pane");
+  if (pane) { showTab(pane.dataset.pane); el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+}
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.goTo) goToHash(e.data.goTo); });
+}
 
 async function boot() {
   applyTheme(); setGreet();
