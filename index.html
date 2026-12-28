@@ -444,6 +444,14 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
 .ks .step .due{margin-left:6px}
 @media(max-width:760px){.kgrid{grid-template-columns:1fr}}
 .ks-h{margin-bottom:6px}.ks-h button{min-height:30px!important}
+.cos-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cos-msg{font-size:15px;font-weight:600}.cos-msg.warn{color:var(--danger)}
+.cos button{flex:none;min-height:36px}
+.coschat{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.cosb{padding:8px 12px;border-radius:12px;font-size:15px;max-width:92%;overflow-wrap:anywhere}
+.cosb.me{align-self:flex-end;background:var(--accent);color:var(--on-accent)}
+.cosb.ai{align-self:flex-start;background:var(--soft)}
+.cosmv{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -482,6 +490,7 @@ details.sm summary{cursor:pointer;font-weight:600;padding:6px 0}
     <div class="quote" id="quote"><div class="q-text" id="qText"></div><div class="q-meta"><b id="qAuth"></b><span class="q-tag" id="qTag"></span></div><button class="ghost small" data-act="quoteNew" aria-label="Show another quote">↻ Another</button></div>
     <div class="astro" id="astro" hidden></div>
   <section id="snapAdd" class="w"><div class="card snapadd"><input id="snapText" type="text" maxlength="160" placeholder="Quick add to your brain dump…" aria-label="Quick add to brain dump"><button class="primary" data-act="snapAdd">Add</button></div></section>
+    <section id="snapCos" class="w"><div class="card cos"></div></section>
     <div class="seg">
       <div class="col">
         <section id="snapTop3" class="w"><div class="card"></div></section>
@@ -2198,6 +2207,100 @@ document.addEventListener("click", e => {
 });
 function snRow(cls, tog, text, tm) { return `<div class="snr ${cls}">${tog}<span class="tn">${esc(text)}</span>${tm ? `<span class="stm">${esc(tm)}</span>` : ""}</div>`; }
 const snChk = (act, id, done) => `<button class="chk" data-act="${act}" data-id="${id}" aria-pressed="${!!done}" aria-label="Done">✓</button>`;
+
+/* ---------- Chief of Staff (rule-based overload helper) ---------- */
+const fmtDur = m => { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m`; };
+function cosPlan() {
+  const t = dKey(), now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
+  const start = Math.max(nm, 8 * 60), end = 21 * 60;
+  if (!state.todos || !state.top3) return null;
+  if (start >= end) return { late: true };
+  let busy = 0; dayEvents(t).filter(o => !o.allDay).forEach(o => { const a = Math.max(o.sm, start), b = Math.min(o.em, end); if (b > a) busy += b - a; });
+  const free = Math.max(0, end - start - busy), cap = Math.round(free * 0.8);
+  const est = i => (i.sched && i.sched.d === t && i.sched.l) ? Number(i.sched.l) : 30;
+  const open = state.todos.items.filter(i => !i.done);
+  const load = open.filter(i => inT3(i.id) || (i.due && i.due <= t) || (i.sched && i.sched.d === t));
+  const free3 = state.top3.items.filter(x => !x.todoId && !t3Done(x)).length;
+  const demand = load.reduce((a, i) => a + est(i), 0) + free3 * 30;
+  const pri = i => !i.due ? 0 : i.due === t ? 1 : 2;
+  const movable = load.filter(i => !inT3(i.id)).sort((a, b) => pri(a) - pri(b) || est(b) - est(a));
+  let over = demand - cap; const pick = [];
+  for (const i of movable) { if (over <= 0) break; pick.push(i); over -= est(i); }
+  return { free, cap, demand, over: demand - cap, pick, est, count: load.length + free3, movable };
+}
+function cosWhy(i) { const t = dKey(); return !i.due ? "No due date" : i.due === t ? "Due today, not Top 3" : "Already overdue, not Top 3"; }
+function cosSheet() {
+  const P = cosPlan(); if (!P) return;
+  const bar = P.late ? "" : `<div class="bar"><i style="width:${Math.min(100, Math.round(P.demand / Math.max(P.cap, 1) * 100))}%;${P.over > 0 ? "background:var(--danger)" : ""}"></i></div><div class="tiny muted">${fmtDur(P.demand)} planned · about ${fmtDur(P.cap)} realistic time left today (after your events, with some breathing room)</div>`;
+  let body;
+  if (P.late) body = `<div class="empty">It's late. Anything unfinished can roll to tomorrow. 🌙</div>`;
+  else if (P.over <= 0) body = `<div style="font-weight:600;margin:8px 0 2px">You have room. Nothing needs to move. 🌿</div><div class="muted tiny">${P.count} thing${P.count === 1 ? "" : "s"} on today's plate.</div>`;
+  else body = `<div style="font-weight:600;margin:8px 0 2px">You're about ${fmtDur(P.over)} over. These can wait until tomorrow:</div>${P.pick.map(i => `<div class="step"><span><b>${esc(i.text)}</b><br><small class="muted">${cosWhy(i)} · ~${fmtDur(P.est(i))}</small></span><button class="small primary" data-act="cosMove" data-id="${i.id}">Move it</button></div>`).join("")}<div class="btns"><button data-act="cosMoveAll">Move all ${P.pick.length} to tomorrow</button></div><div class="muted tiny">Your Top 3 never moves.</div>`;
+  openSheet("Chief of Staff", `<div class="card">${bar}${body}</div><div class="card" style="margin-top:12px"><span class="eyebrow">Ask your Chief of Staff</span><div id="cosChat" class="coschat">${cosChatHtml()}</div><div class="chips" style="margin:6px 0"><button class="chip" data-act="cosChip" data-q="What should I move off today?">Move off today?</button><button class="chip" data-act="cosChip" data-q="What should I do first?">Do first?</button><button class="chip" data-act="cosChip" data-q="Plan my afternoon around my calendar.">Plan my afternoon</button></div><div class="row"><input id="cosInput" type="text" maxlength="400" placeholder="Message your Chief of Staff…" aria-label="Message your Chief of Staff"><button class="primary" data-act="cosSend" aria-label="Send">→</button></div>${cosChat.length ? `<button class="ghost small" style="margin-top:6px" data-act="cosClear">Clear chat</button>` : ""}<div class="muted tiny" style="margin-top:6px">Sends your open to-dos (not Parents items) and today's calendar titles to Claude to answer. Nothing is stored.</div></div>`);
+}
+Object.assign(ACT, {
+  cosOpen: () => cosSheet(),
+  cosMove: b => { cosMoveIds([b.dataset.id]); },
+  cosMoveAll: () => { const P = cosPlan(); if (P && P.pick) cosMoveIds(P.pick.map(i => i.id)); }
+});
+function cosMoveIds(ids) {
+  const tm = dKey(addDays(startOfDay(new Date()), 1)), t = dKey();
+  update("todos", s => s.items.forEach(i => { if (ids.includes(i.id)) { i.due = tm; if (i.sched && i.sched.d === t) delete i.sched; } }));
+  toast(ids.length === 1 ? "Moved to tomorrow." : `Moved ${ids.length} to tomorrow.`); cosSheet();
+}
+
+/* ---------- Chief of Staff chat (asks Claude through your Cloudflare Worker) ---------- */
+let cosChat = [], cosBusy = false;
+function cosContext() {
+  const t = dKey(), now = new Date(), P = cosPlan() || {};
+  const open = state.todos.items.filter(i => !i.done && i.section !== "Parents").slice(0, 60);
+  const lines = open.map(i => `- id=${i.id} | ${i.text}${i.due ? " | due " + i.due : ""}${i.sched ? " | scheduled " + i.sched.d + " " + fmtMin(i.sched.s) + " for " + i.sched.l + "m" : ""}${i.section ? " | " + i.section : ""}${inT3(i.id) ? " | TOP 3" : ""}`);
+  const free3 = state.top3.items.filter(x => !x.todoId && !t3Done(x)).map(x => `- (not a to-do) ${x.text} | TOP 3`);
+  const ev = dayEvents(t).map(o => `- ${o.allDay ? "all day" : fmtMin(o.sm) + "-" + fmtMin(o.em)} ${o.summary}`);
+  const tm = dKey(addDays(startOfDay(new Date()), 1)), ev2 = dayEvents(tm).map(o => `- ${o.allDay ? "all day" : fmtMin(o.sm)} ${o.summary}`);
+  return `Today is ${now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })} (${t}), time now ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Tomorrow is ${tm}.
+Realistic free time left today: about ${P.cap != null ? fmtDur(P.cap) : "unknown"}. Planned today: ${P.demand != null ? fmtDur(P.demand) : "unknown"}.
+TODAY'S EVENTS:\n${ev.join("\n") || "(none)"}\nTOMORROW'S EVENTS:\n${ev2.join("\n") || "(none)"}\nOPEN TO-DOS:\n${lines.join("\n") || "(none)"}${free3.length ? "\n" + free3.join("\n") : ""}`;
+}
+function cosChatHtml() {
+  const msgs = cosChat.map((m, n) => m.role === "user" ? `<div class="cosb me">${esc(m.content)}</div>` : `<div class="cosb ai">${esc(m.content)}${(m.moves || []).map((mv, k) => { const td = state.todos.items.find(x => x.id === mv.id); if (!td) return ""; return `<div class="cosmv"><span><b>${esc(td.text)}</b><br><small class="muted">${esc(fmtDay(mv.to))}${mv.why ? " · " + esc(mv.why) : ""}</small></span>${mv.done ? `<span class="muted tiny">Moved ✓</span>` : `<button class="small primary" data-act="cosAiMove" data-n="${n}" data-k="${k}">Move it</button>`}</div>`; }).join("")}</div>`).join("");
+  return msgs + (cosBusy ? `<div class="cosb ai muted">Thinking…</div>` : "");
+}
+function cosChatPaint() { const el = $("#cosChat"); if (el) { el.innerHTML = cosChatHtml(); el.scrollTop = el.scrollHeight; } }
+async function cosAsk(q) {
+  q = String(q || "").trim(); if (!q || cosBusy) return;
+  cosChat.push({ role: "user", content: q }); cosBusy = true; cosChatPaint();
+  const inp = $("#cosInput"); if (inp) inp.value = "";
+  let out;
+  try {
+    if (DEMO || !auth || !auth.currentUser) throw new Error("demo");
+    const tok = await auth.currentUser.getIdToken();
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 30000);
+    let r; try { r = await fetch(WORKER_URL + "ask", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify({ messages: cosChat.map(m => ({ role: m.role, content: m.content })), context: cosContext() }), signal: ctl.signal }); } finally { clearTimeout(to); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "error " + r.status);
+    out = { role: "assistant", content: j.reply || "…", moves: j.moves || [] };
+  } catch (e) {
+    const m = String(e.message || e);
+    out = { role: "assistant", content: m === "demo" ? "Chat only works on your signed-in dashboard, not in demo mode." : m === "ai not set up" ? "Not connected yet. The Anthropic key still needs to be added to your Cloudflare Worker." : m.includes("daily limit") ? "That's today's limit of questions. The overload check above still works." : "I couldn't reach the helper. Try again in a moment.", moves: [] };
+  }
+  cosChat.push(out); cosBusy = false; cosChatPaint();
+}
+Object.assign(ACT, {
+  cosSend: () => cosAsk(($("#cosInput") || {}).value),
+  cosChip: b => cosAsk(b.dataset.q),
+  cosClear: () => { cosChat = []; cosChatPaint(); },
+  cosAiMove: b => { const m = cosChat[+b.dataset.n], mv = m && m.moves[+b.dataset.k]; if (!mv || mv.done) return; const t = dKey();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(mv.to) || mv.to < t) return;
+    update("todos", s => { const i = s.items.find(x => x.id === mv.id); if (i) { i.due = mv.to; if (i.sched && i.sched.d === t) delete i.sched; } });
+    mv.done = true; toast("Moved."); cosChatPaint(); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "cosInput") { e.preventDefault(); ACT.cosSend(); } });
+function renderCos() {
+  const el = $("#snapCos .card"); if (!el) return; const P = cosPlan(); if (!P) return;
+  const msg = P.late ? "It's late. Anything unfinished can roll to tomorrow." : P.over > 0 ? `Today looks heavy: about ${fmtDur(P.over)} more than fits.` : P.count ? `You have room. ${fmtDur(Math.max(0, P.cap - P.demand))} of breathing space left.` : "Nothing planned yet. A clear day.";
+  el.innerHTML = `<div class="cos-row"><div><span class="eyebrow">Chief of Staff</span><div class="cos-msg ${P.over > 0 ? "warn" : ""}">${msg}</div></div><button class="${P.over > 0 ? "primary" : ""}" data-act="cosOpen">${P.over > 0 ? "What can wait?" : "Check my day"}</button></div>`;
+}
 function renderSnap() {
   if (!$("#snapTop3") || !state.todos || !state.top3 || !state.home || !state.habits || !state.settings) return;
   const t = dKey(), now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
@@ -2211,6 +2314,7 @@ function renderSnap() {
   $("#snapToday .card").innerHTML = `<span class="eyebrow">Coming up today</span>` + (allDay.length ? `<div class="tiny muted" style="margin:2px 0 4px">${allDay.map(o => esc(o.summary)).join(" · ")}</div>` : "") + (list.length ? list.slice(0, 6).map(x => x.h).join("") + (list.length > 6 ? `<div class="tiny muted">+${list.length - 6} more</div>` : "") : `<div class="empty">Nothing else on the schedule today. 🌿</div>`) + `<button class="snmore" data-act="goTab" data-tab="plan">Full schedule →</button>`;
   // overdue count for the Plan badge
   const open = state.todos.items.filter(i => !i.done), over = open.filter(i => i.due && i.due < t), due = open.filter(i => i.due === t && !inT3(i.id));
+  try { renderCos(); } catch (e) {}
   // Right now
   const h = state.habits, oz = r1(h.water.reduce((a, b) => a + b, 0)), hl = h.health, wins = winsToday().length + habitWins().length;
   $("#snapNow .card").innerHTML = `<span class="eyebrow">Right now</span><div class="snnow"><div><b>${oz}</b>oz water</div><div><b>${hl ? Math.round(num(hl.move)) : 0}</b>kcal move</div><div><b>${wins}</b>wins today</div></div><div class="btns" style="margin-top:8px"><button class="ghost small" data-act="water" data-oz="16.9">+ 16.9 oz</button><button class="ghost small" data-act="water" data-oz="33.8">+ 33.8 oz</button></div>`;
