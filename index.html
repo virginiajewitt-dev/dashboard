@@ -818,6 +818,24 @@ button.gcr{cursor:pointer}
 .wk-step .tx{flex:1;min-width:0;overflow-wrap:anywhere;font:600 15px "Nunito",sans-serif}
 .wk-step.done .tx{text-decoration:line-through;opacity:.55}
 .wk-add{display:flex;gap:8px;margin-top:10px}.wk-add input{flex:1;min-width:0}
+/* v124: to-do page tidy */
+.tdcard .todo-add{display:grid;grid-template-columns:minmax(0,1fr) 140px auto auto;gap:6px;align-items:center}
+.due-l{display:flex;align-items:center;gap:6px;font:700 12px Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.due-l input{min-width:0;width:140px}
+@media(max-width:820px){.tdcard .todo-add{grid-template-columns:minmax(0,1fr) auto auto}.tdcard .todo-add input[type=text]{grid-column:1/-1;grid-row:1}.tdcard .todo-add select{grid-column:1;grid-row:2;min-width:0}.tdcard .todo-add .due-l{grid-column:2;grid-row:2}.tdcard .todo-add .due-l input{width:104px;padding:0 6px;font-size:14px;grid-column:auto;grid-row:auto}.tdcard .todo-add select{padding-left:8px;padding-right:22px}.tdcard .todo-add button.primary{padding:0 12px}.due-l span{display:none}.tdcard .todo-add button{grid-column:3;grid-row:2}}
+.gsteps{border-bottom:1px solid var(--line)}
+.gsteps summary{display:flex;align-items:center;gap:8px;padding:8px 4px;cursor:pointer;list-style:none;font:700 15px "Nunito",sans-serif}
+.gsteps summary::-webkit-details-marker{display:none}
+.gsteps .gsn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gsteps .gsc{font:700 12px Arial,sans-serif;background:var(--soft);padding:2px 9px;border-radius:99px;color:var(--muted)}
+.gsteps summary::after{content:"+";font:700 18px Arial;color:var(--muted);width:18px;text-align:center}
+.gsteps[open] summary::after{content:"–"}
+.donegrp summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;font:700 11px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:8px 0 2px}
+.donegrp summary::-webkit-details-marker{display:none}
+.donegrp summary::after{content:"+";margin-left:auto;font:700 16px Arial}
+.donegrp[open] summary::after{content:"–"}
+.donegrp summary span{font-size:11px;background:var(--soft);padding:1px 7px;border-radius:99px}
+@media(max-width:700px){.top h1{line-height:1.3;margin-top:0}.top .eyebrow{text-shadow:0 0 10px #f4efe3,0 0 5px #f4efe3;display:block;margin-bottom:2px}}
 </style>
 </head>
 <body data-tab="home">
@@ -907,8 +925,8 @@ button.gcr{cursor:pointer}
       <div class="todo-add">
         <input id="todoText" type="text" placeholder="Add a to-do…" maxlength="160">
         <select id="todoSection" aria-label="Section"></select>
+        <label class="due-l"><span>Due</span><input id="todoDue" type="date" aria-label="Due date (optional)"></label>
         <button class="primary" data-act="todoAdd">Add</button>
-        <input id="todoDue" type="date" aria-label="Due date (optional)">
       </div>
       <div class="chips" id="todoFilters"></div>
       <div class="todo-hint">☆ Star up to 3 to pin them to the top and to Home. Drag a row to put things in the order you want to do them.</div>
@@ -1996,15 +2014,23 @@ function renderTodos() {
   const all = SECTIONS.concat(extra);
   $("#todoFilters").innerHTML = ["All", ...all].map(s => `<button class="chip" data-act="todoFilter" data-s="${esc(s)}" aria-pressed="${todoFilter === s}">${esc(s)}${s === "All" ? ` (${open.length})` : ` (${open.filter(i => i.section === s).length})`}</button>`).join("");
   const inF = i => todoFilter === "All" || i.section === todoFilter;
-  const starred = state.top3.items.map(x => x.todoId && items.find(t => t.id === x.todoId)).filter(t => t && !t.done && inF(t));
   const rest = open.filter(i => inF(i) && !inT3(i.id));
-  visIds = rest.map(i => i.id);
-  const rows = starred.map((i, n) => todoRow(i, `<span class="num">${n + 1}</span>`, mvBtns("todoMove", i.id, n, starred.length))).join("") + rest.map((i, n) => todoRow(i, "", mvBtns("todoReorder", i.id, n, rest.length))).join("");
-  let html = rows ? `<div class="tg flat">${rows}</div>` : "";
-  if (todoFilter === "All") { const wk = weekGet(), sr = []; wk.items.forEach((g, n) => { if (g && g.text) (g.steps || []).forEach(q => { if (!q.d) sr.push(`<div class="todo"><button class="chk" data-act="wkStepQ" data-g="${n}" data-s="${q.id}" aria-pressed="false" aria-label="Done">✓</button><div class="tt"><span class="tn">${esc(q.t)}</span><span class="cat">🎯 ${esc(g.text.slice(0, 28))}</span></div></div>`); }); }); if (sr.length) html = `<div class="tg"><h3>Weekly goal steps <span>${sr.length}</span></h3>${sr.join("")}</div>` + html; }
+  const tk = dKey(), isTd = i => (i.due && i.due <= tk) || (i.sched && i.sched.d === tk);
+  const todayL = rest.filter(isTd).sort((x, y) => ((x.sched && x.sched.d === tk ? x.sched.s : 9999) - (y.sched && y.sched.d === tk ? y.sched.s : 9999))), laterL = rest.filter(i => !isTd(i));
+  visIds = laterL.map(i => i.id);
+  const t3Rows = state.top3.items.map((x, n) => { const t = x.todoId && items.find(q => q.id === x.todoId); if (t) return (!t.done && inF(t)) ? todoRow(t, `<span class="num">${n + 1}</span>`) : ""; if (x.done || todoFilter !== "All") return ""; return `<div class="todo"><span class="num">${n + 1}</span><button class="chk" data-act="top3Toggle" data-id="${x.id}" aria-pressed="false" aria-label="Done">✓</button><div class="tt"><span class="tn">${esc(x.text)}</span><span class="cat">Top 3</span></div><button class="ghost small" data-act="top3Real" data-id="${x.id}">Make to-do</button><button class="x" data-act="top3Del" data-id="${x.id}" aria-label="Remove from Top 3">✕</button></div>`; }).join("");
+  let html = "";
+  if (todayL.length) html += `<div class="tg"><h3>Today <span>${todayL.length}</span></h3>${todayL.map(i => todoRow(i)).join("")}</div>`;
+  if (t3Rows) html += `<div class="tg"><h3>Top 3 <span>${state.top3.items.filter(x => !t3Done(x)).length}</span></h3>${t3Rows}</div>`;
+  if (todoFilter === "All") {
+    const wk = weekGet(), gs = [];
+    wk.items.forEach((g, n) => { if (!(g && g.text)) return; const st = g.steps || [], open2 = st.filter(q => !q.d); if (!open2.length) return; const key = g.id || String(n); gs.push(`<details class="gsteps" data-k="${key}" ${wkOpen.has(key) ? "open" : ""}><summary><span class="gsn">🎯 ${esc(g.text)}</span><span class="gsc">${st.length - open2.length} of ${st.length}</span></summary>${open2.map(q => `<div class="todo"><button class="chk" data-act="wkStepQ" data-g="${n}" data-s="${q.id}" aria-pressed="false" aria-label="Done">✓</button><div class="tt"><span class="tn">${esc(q.t)}</span></div></div>`).join("")}</details>`); });
+    if (gs.length) html += `<div class="tg"><h3>Weekly goals <span>${gs.length}</span></h3>${gs.join("")}</div>`;
+  }
+  if (laterL.length) html += `<div class="tg flat">${todayL.length || t3Rows ? `<h3>Everything else <span>${laterL.length}</span></h3>` : ""}${laterL.map((i, n) => todoRow(i)).join("")}</div>`;
   if (!html) html = `<div class="empty">Nothing open here. Nice. ✨</div>`;
   const dn = done.filter(i => todoFilter === "All" || i.section === todoFilter);
-  if (dn.length) html += `<div class="tg"><h3>Done <span>${dn.length}</span> <button class="ghost small" data-act="todosClearDone" style="margin-left:auto">Clear done</button></h3>${dn.slice(0, 15).map(i => todoRow(i)).join("")}</div>`;
+  if (dn.length) html += `<details class="tg donegrp"><summary>Done <span>${dn.length}</span></summary><div style="text-align:right;margin:4px 0"><button class="ghost small" data-act="todosClearDone">Clear done</button></div>${dn.slice(0, 15).map(i => todoRow(i)).join("")}</details>`;
   $("#todoList").innerHTML = html;
   const opts = all.map(s => `<option>${esc(s)}</option>`).join("");
   [["#todoSection", opts], ["#dumpSection", opts]].forEach(([sel, o]) => { const el = $(sel), v = el.value; el.innerHTML = o; if (v) el.value = v; });
@@ -2151,6 +2177,7 @@ const ACT = {
   workout: () => { const w = state.habits.workout; w.done = !w.done; w.noAuto = !w.done; persistHabits(); homeUpd(h => { h.workoutDays = h.workoutDays || []; const k = dKey(), i = h.workoutDays.indexOf(k); if (w.done && i < 0) h.workoutDays.push(k); if (!w.done && i >= 0) h.workoutDays.splice(i, 1); h.workoutDays = h.workoutDays.slice(-120); }); if (w.done) celebrate(true); },
   top3Toggle: b => { const it = state.top3.items.find(i => i.id === b.dataset.id), nd = !t3Done(it), txt = t3Text(it); update("top3", s => { it.done = nd; }); if (nd) winAdd(txt); else winRemove(txt); if (it.todoId) { const td = state.todos.items.find(x => x.id === it.todoId); if (td) update("todos", () => { td.done = nd; }); } if (nd) cheer("top3"); },
   top3Move: b => update("top3", s => { const a = s.items, i = a.findIndex(x => x.id === b.dataset.id), j = i + Number(b.dataset.d); if (i < 0 || j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; }),
+  top3Real: b => { const x = state.top3.items.find(i => i.id === b.dataset.id); if (!x) return; const id = uid(); update("todos", st => st.items.push({ id, text: x.text, section: SECTIONS[0], due: "", done: false, created: Date.now() })); update("top3", st => { const y = st.items.find(i => i.id === x.id); if (y) y.todoId = id; }); toast("Now a real to-do."); },
   top3Del: b => update("top3", s => { s.items = s.items.filter(i => i.id !== b.dataset.id); }),
   todoAdd: () => {
     const t = $("#todoText").value.trim(); if (!t) return;
@@ -2835,6 +2862,8 @@ function renderSnap() {
 /* ---------- week strip + extra pages (notes, vision, gratitude, meals, money) ---------- */
 const wkKey = () => { const d = startOfDay(new Date()); return dKey(addDays(d, -((d.getDay() + 6) % 7))); };
 function weekGet() { const w = state.settings && state.settings.week; const k = wkKey(); return w && w.k === k && Array.isArray(w.items) ? w : { k, items: [] }; }
+const wkOpen = new Set();
+document.addEventListener("toggle", e => { const d = e.target; if (d && d.classList && d.classList.contains("gsteps")) { if (d.open) wkOpen.add(d.dataset.k); else wkOpen.delete(d.dataset.k); } }, true);
 function wkMut(n, fn) { setS(s => { const w = weekGet(); const items = [0, 1, 2].map(i => Object.assign({ id: uid(), text: "", done: false, steps: [] }, JSON.parse(JSON.stringify(w.items[i] || {})))); s.week = { k: w.k, items }; fn(items[n]); }); }
 function wkSheet(n) {
   const x = weekGet().items[n]; if (!x || !x.text) { ACT.weekEdit(); return; }
