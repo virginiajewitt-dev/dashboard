@@ -836,6 +836,18 @@ button.gcr{cursor:pointer}
 .donegrp[open] summary::after{content:"–"}
 .donegrp summary span{font-size:11px;background:var(--soft);padding:1px 7px;border-radius:99px}
 @media(max-width:700px){.top h1{line-height:1.3;margin-top:0}.top .eyebrow{text-shadow:0 0 10px #f4efe3,0 0 5px #f4efe3;display:block;margin-bottom:2px}}
+/* v128: astro daily guide */
+#dailyGuide .gd-moon{display:flex;gap:12px;align-items:center;margin:6px 0 4px}
+#dailyGuide .gd-em{font-size:40px;line-height:1}
+#dailyGuide .gd-t{font:800 18px "Nunito",sans-serif}
+#dailyGuide .gd-s{font:400 13px "Nunito",sans-serif;color:var(--muted)}
+#dailyGuide .gd-go{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0}
+#dailyGuide .gd-go>div{background:var(--soft);border-radius:16px;padding:10px 12px}
+#dailyGuide .gd-h{font:700 11px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:10px 0 3px}
+#dailyGuide .gd-go .gd-h{margin-top:0}
+#dailyGuide .gd-b{font:500 15px/1.35 "Nunito",sans-serif;overflow-wrap:anywhere}
+#dailyGuide .gd-own{background:var(--soft);border-radius:14px;padding:8px 12px;font:600 14px "Nunito",sans-serif;margin:6px 0}
+@media(max-width:480px){#dailyGuide .gd-go{grid-template-columns:1fr}}
 </style>
 </head>
 <body data-tab="home">
@@ -1000,6 +1012,7 @@ button.gcr{cursor:pointer}
 <section id="stars" class="w" hidden>
     <div class="sec-head"><h2>Your sky</h2><span class="muted tiny">Planet positions are calculated from your birth details. A guide for timing, not a prediction.</span></div>
     <div class="stack">
+      <div class="card" id="dailyGuide"></div>
       <div class="card"><span class="eyebrow">Birth chart · outer ring is today's sky</span><div id="wheel"></div><div class="plist" id="placements"></div></div>
       <div class="card"><span class="eyebrow">Energy curve</span><div class="yrbar"><button class="ghost small" data-act="yearPrev" aria-label="Previous year">‹</button><b id="yrLbl"></b><button class="ghost small" data-act="yearNext" aria-label="Next year">›</button></div><div id="curve"></div><div class="tiny muted" id="curveNote" style="margin-top:6px"></div><div class="btns"><button class="ghost small" data-act="goldInfo">How golden days work</button></div></div>
     </div>
@@ -1681,10 +1694,25 @@ function renderPeople() {
       + `<div class="btns"><button class="ghost small" data-act="personOpen" data-id="${p.id}">Edit</button><button class="ghost small" data-act="personDel" data-id="${p.id}">Remove</button></div></div>`;
   }).join("");
 }
+const MS_GUIDE = { Aries: ["Start things, work out, make the bold ask.", "Long meetings and waiting for others."], Taurus: ["Money tasks, cooking, slow steady work.", "Rushing and big sudden changes."], Gemini: ["Calls, emails, errands, learning.", "Deep decisions and overbooking."], Cancer: ["Home, family, comfort, nesting.", "Confrontations and taking things personally."], Leo: ["Being visible, creative work, pitching.", "Ego fights and hiding."], Virgo: ["Organizing, details, health routines.", "Perfectionism and harsh self-criticism."], Libra: ["Partnerships, negotiating, making things pretty.", "Final decisions and people-pleasing."], Scorpio: ["Deep work, research, honest conversations.", "Power struggles and digging up old hurts."], Sagittarius: ["The big picture, planning, saying yes to growth.", "Overpromising and skipping the fine print."], Capricorn: ["Hard tasks, planning, business structure.", "Overworking and skipping rest."], Aquarius: ["Ideas, networking, tech, fresh angles.", "Going cold on people who need you."], Pisces: ["Rest, intuition, creative flow.", "Contracts, money decisions and firm deadlines."] };
+const MP_PROMPT = ["What do I want to begin this cycle?", "What is one small step toward it I can take today?", "What is in my way, and what is the one decision I can make?", "What needs a little refining before it is ready?", "What has come to fruition, and what can I let go of?", "What did I learn lately that is worth sharing?", "What am I ready to release?", "How can I rest and reset today?"];
+function renderGuide() {
+  const el = $("#dailyGuide"); if (!el) return;
+  const now = new Date(), ph = Astronomy.MoonPhase(now), mi = Math.round(ph / 45) % 8, si = Math.floor(norm360(eLon("Moon", now)) / 30), ms = SIGNS[si];
+  const ill = Math.round(Astronomy.Illumination("Moon", now).phase_fraction * 100);
+  let nxt = ""; for (let h = 1; h <= 80; h++) { const t = new Date(now.getTime() + h * 3600000); if (Math.floor(norm360(eLon("Moon", t)) / 30) !== si) { const ts = t.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }); nxt = `Moon moves into ${SIGNS[(si + 1) % 12]} around ${ts}.`; break; } }
+  const fm = Astronomy.SearchMoonPhase(180, now, 40), nm = Astronomy.SearchMoonPhase(0, now, 40), fd = d => d.date.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  const g = MS_GUIDE[ms], waxing = ph < 180;
+  const b = state.settings && state.settings.birth; let hit = "", own = "";
+  if (b && b.date && b.time) { try { const nat = natalChart(b); if (Math.floor(nat.Moon / 30) === si) own = `<div class="gd-own">The moon is in your own sign today. You may feel everything a little more. Be gentle with yourself.</div>`; const list = todaysAspects(nat, now); if (list.length) { const t = aspectText(list[0]); hit = `<div class="gd-h">How it hits your chart</div><div class="gd-b"><b>${esc(t.head)}.</b> ${esc(t.how)}</div>`; } else hit = `<div class="gd-h">How it hits your chart</div><div class="gd-b">Quiet sky today. Nothing major is touching your chart, so routine is your friend.</div>`; } catch (e) {} }
+  else hit = `<div class="gd-h">How it hits your chart</div><div class="gd-b muted">Add your birth details to see this.</div><div class="btns"><button class="ghost small" data-act="birthOpen">Add birth details</button></div>`;
+  const pr = MP_PROMPT[mi];
+  el.innerHTML = `<span class="eyebrow">Today's guide</span><div class="gd-moon"><span class="gd-em">${MOON_NAMES[mi][1]}</span><div><div class="gd-t">${MOON_NAMES[mi][0]} · Moon in ${ms}</div><div class="gd-s">${ill}% lit · ${waxing ? "growing, good for starting" : "shrinking, good for finishing"}</div></div></div>${own}<div class="gd-s" style="margin:2px 0 8px">${esc(nxt)} Next full moon ${fd(fm)}. Next new moon ${fd(nm)}.</div><div class="gd-go"><div><div class="gd-h">Go for it</div><div class="gd-b">${esc(g[0])}</div></div><div><div class="gd-h">Go easy on</div><div class="gd-b">${esc(g[1])}</div></div></div>${hit}<div class="gd-h">Journal prompt</div><div class="gd-b"><i>${esc(pr)}</i></div><div class="btns"><button class="ghost small" data-act="guideNote" data-p="${esc(pr)}">Save prompt to Notes</button></div>`;
+}
 function renderStars() {
   const sec = $("#stars"); if (!sec) return;
   if (!astroOK()) { sec.hidden = true; return; }
-  sec.hidden = false; const b = birth();
+  sec.hidden = false; try { renderGuide(); } catch (e) {} const b = birth();
   const ask = `<div class="empty">Add your birth details once to see this.</div><div class="btns"><button class="ghost small" data-act="birthOpen">Add birth details</button></div>`;
   if (!b) { $("#wheel").innerHTML = ask; $("#placements").innerHTML = ""; $("#curve").innerHTML = ask; $("#curveNote").textContent = ""; $("#yrLbl").textContent = energyYear; renderPeople(); return; }
   try {
@@ -2919,6 +2947,7 @@ Object.assign(ACT, {
   wkGoalRename: b => { const n = +b.dataset.g, v = ($("#wkGoalIn").value || "").trim().slice(0, 90); if (!v) { $("#wkGoalIn").focus(); return; } wkMut(n, x => { x.text = v; }); wkSheet(n); },
   top3Edit: b => { const x = state.top3.items.find(i => i.id === b.dataset.id); if (!x) return; openSheet("Edit", `<div class="card"><input id="wkEd" type="text" maxlength="160" value="${esc(x.text)}" style="margin:8px 0" aria-label="Task"><div class="btns"><button class="primary" data-act="top3EditSave" data-id="${x.id}">Save</button><button class="ghost" data-act="top3Del" data-id="${x.id}">Delete</button></div></div>`); },
   top3EditSave: b => { const v = ($("#wkEd").value || "").trim().slice(0, 160); if (!v) { $("#wkEd").focus(); return; } update("top3", st => { const x = st.items.find(i => i.id === b.dataset.id); if (x) x.text = v; }); closeSheet(); },
+  guideNote: b => { setS(s => { (s.notes = s.notes || []).unshift({ id: uid(), text: "Moon journal: " + b.dataset.p }); }); toast("Saved to Notes."); },
   wkStepQ: b => { const n = +b.dataset.g, id = b.dataset.s; wkMut(n, x => { const q = (x.steps || []).find(z => z.id === id); if (q) q.d = !q.d; const was = x.done; x.done = x.steps.length > 0 && x.steps.every(z => z.d); if (x.done && !was) toast("Weekly goal done. Big one."); }); },
   wkPickTodo: b => { const n = +b.dataset.g, sel = $("#wkPick"), i = sel && state.todos.items.find(x => x.id === sel.value); if (!i) return; wkMut(n, x => { x.steps = x.steps || []; if (x.steps.length < 12) x.steps.push({ id: uid(), t: i.text.slice(0, 90), d: false }); x.done = x.steps.every(z => z.d); }); wkSheet(n); },
   wkStepTog: b => { const n = +b.dataset.g, id = b.dataset.s; wkMut(n, x => { const q = (x.steps || []).find(z => z.id === id); if (q) q.d = !q.d; const was = x.done; x.done = x.steps.length > 0 && x.steps.every(z => z.d); if (x.done && !was) toast("Weekly goal done. Big one."); }); wkSheet(n); },
