@@ -789,6 +789,21 @@ button,input,select,textarea{font-family:inherit}
 [data-theme=evening]{--card:rgba(42,35,44,.6)}
 [data-theme=fleurs]{--card:rgba(251,245,234,.66)}
 :root:not([data-theme]){--card:rgba(255,238,242,.68)}
+
+/* v120: frosted glass panels + rings */
+.card:not(#parents .card),.quote,.astro,.w:has(>.sec-head):not(#goals){border-radius:28px!important;clip-path:none!important;border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 14px 40px rgba(60,72,60,.13),inset 0 1px 0 rgba(255,255,255,.9)!important;-webkit-backdrop-filter:blur(20px) saturate(1.25);backdrop-filter:blur(20px) saturate(1.25)}
+.ph{border-radius:28px!important;clip-path:none!important;border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 14px 40px rgba(60,72,60,.13),inset 0 5px 0 var(--pc,var(--accent))!important;-webkit-backdrop-filter:blur(20px) saturate(1.25);backdrop-filter:blur(20px) saturate(1.25)}
+.card::before,.quote::before,.astro::before,.ph::before,.gearmenu::before,.w:has(>.sec-head):not(#goals)::before{content:none!important}
+.gearmenu{border-radius:20px!important;clip-path:none!important;background:var(--pop)!important;box-shadow:var(--shadow)!important}
+.w:has(>.sec-head):not(#goals) .card{border-radius:0!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-theme=garden]{--card:rgba(255,255,255,.36);--side:rgba(40,58,44,.62)}
+#tabbar{-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#snapText,[data-act=snapAdd]{border-radius:99px!important}
+#snapTop3 .ks-h svg,#snapTasks .ks-h svg{width:42px;height:42px}
+.snnow div{background:rgba(255,255,255,.42);border-radius:20px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px}
+.rgarc{animation:rgIn 1s ease-out}
+@keyframes rgIn{from{stroke-dasharray:0 200}}
+@media (prefers-reduced-motion:reduce){.rgarc{animation:none}}
 </style>
 </head>
 <body data-tab="home">
@@ -2062,6 +2077,7 @@ function renderTracker() {
 /* ---------- goals ---------- */
 let editingGoals = false;
 const PC = ["var(--accent2)", "var(--accent)", "var(--gold)", "var(--accent)"];
+const rgBig = (f, val, color) => { const C = 2 * Math.PI * 26, p = Math.max(0, Math.min(1, f || 0)); return `<svg viewBox="0 0 64 64" width="58" height="58" role="img" aria-label="${Math.round(p * 100)} percent"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-opacity=".13" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)" class="rgarc"/><text x="32" y="37" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor">${val}</text></svg>`; };
 const ring = (a, b) => { const f = b ? a / b : 0, C = 2 * Math.PI * 15; return `<svg viewBox="0 0 36 36" width="34" height="34" role="img" aria-label="${Math.round(f * 100)} percent done"><circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-opacity=".16" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="var(--pc,var(--accent))" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 18 18)"/><text x="18" y="21.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor">${Math.round(f * 100)}</text></svg>`; };
 function renderGoals() {
   try { renderMonthGoals(); } catch (e) {}
@@ -2778,7 +2794,7 @@ function renderSnap() {
   const it = state.top3.items, wk = weekGet();
   const wkTiles = [0, 1, 2].map(n => { const x = wk.items[n]; return x && x.text ? `<div class="wk-t ${x.done ? "done" : ""}">${`<button class="chk" data-act="weekToggle" data-i="${n}" aria-pressed="${!!x.done}" aria-label="Done">✓</button>`}<div class="tx">${esc(x.text)}</div></div>` : `<button class="wk-t empty-t" data-act="weekEdit">＋ Set a goal for the week</button>`; }).join("");
   const t3chips = it.length ? it.map(x => { const td = t3Todo(x), done = t3Done(x); return `<span class="wk-chip ${done ? "done" : ""}">${td ? snChk("todoToggle", td.id, done) : snChk("top3Toggle", x.id, done)}<span class="tn">${esc(t3Text(x))}</span></span>`; }).join("") : `<span class="muted tiny">Pick up to 3 on the To-do page with ☆</span>`;
-  $("#snapTop3 .card").innerHTML = `<div class="ks-h"><span class="eyebrow">This week's top three</span><button class="ghost small" data-act="weekEdit">✎ Edit</button></div><div class="wk">${wkTiles}</div><div class="wk-today"><span class="wk-lbl">Today · ${t3Open().length} of 3 left</span>${t3chips}</div>`;
+  $("#snapTop3 .card").innerHTML = `<div class="ks-h"><span class="eyebrow">This week's top three</span><span style="margin-left:auto;display:flex;gap:10px;align-items:center">${it.length ? ring(it.filter(t3Done).length, it.length) : ""}<button class="ghost small" data-act="weekEdit">✎ Edit</button></span></div><div class="wk">${wkTiles}</div><div class="wk-today"><span class="wk-lbl">Today · ${t3Open().length} of 3 left</span>${t3chips}</div>`;
   // Today
   const evs = dayEvents(t), allDay = evs.filter(o => o.allDay), timed = evs.filter(o => !o.allDay && o.em > nm);
   const tasks = state.todos.items.filter(i => i.sched && i.sched.d === t && !i.done && i.sched.s + i.sched.l > nm);
@@ -2787,13 +2803,13 @@ function renderSnap() {
   // Today's tasks
   const nowT = state.todos.items.filter(i => !i.done && !inT3(i.id) && ((i.due && i.due <= t) || (i.sched && i.sched.d === t)));
   nowT.sort((x, y) => (x.due && x.due < t ? 0 : 1) - (y.due && y.due < t ? 0 : 1) || ((x.sched && x.sched.d === t ? x.sched.s : 9999) - (y.sched && y.sched.d === t ? y.sched.s : 9999)));
-  $("#snapTasks .card").innerHTML = `<div class="ks-h"><span class="eyebrow">À faire aujourd'hui</span><span class="muted tiny">${nowT.length} to do</span></div>` + (nowT.length ? nowT.slice(0, 12).map(i => snRow(i.due && i.due < t ? "over" : (i.sched && i.sched.d === t ? "today" : ""), snChk("todoToggle", i.id, false), i.text, i.sched && i.sched.d === t ? fmtMin(i.sched.s) : (i.due && i.due < t ? "late" : ""))).join("") + (nowT.length > 12 ? `<div class="tiny muted">+${nowT.length - 12} more</div>` : "") : `<div class="empty">Nothing due today. Enjoy the room. 🌿</div>`) + `<button class="snmore" data-act="goTab" data-tab="todo">Open your to-do list →</button>`;
+  $("#snapTasks .card").innerHTML = `<div class="ks-h"><span class="eyebrow">À faire aujourd'hui</span><span style="margin-left:auto;display:flex;gap:10px;align-items:center"><span class="muted tiny">${nowT.length} to do</span>${(nowT.length + state.todos.items.filter(i => i.done && (i.due === t || (i.sched && i.sched.d === t))).length) ? ring(state.todos.items.filter(i => i.done && (i.due === t || (i.sched && i.sched.d === t))).length, nowT.length + state.todos.items.filter(i => i.done && (i.due === t || (i.sched && i.sched.d === t))).length) : ""}</span></div>` + (nowT.length ? nowT.slice(0, 12).map(i => snRow(i.due && i.due < t ? "over" : (i.sched && i.sched.d === t ? "today" : ""), snChk("todoToggle", i.id, false), i.text, i.sched && i.sched.d === t ? fmtMin(i.sched.s) : (i.due && i.due < t ? "late" : ""))).join("") + (nowT.length > 12 ? `<div class="tiny muted">+${nowT.length - 12} more</div>` : "") : `<div class="empty">Nothing due today. Enjoy the room. 🌿</div>`) + `<button class="snmore" data-act="goTab" data-tab="todo">Open your to-do list →</button>`;
   // overdue count for the Plan badge
   const open = state.todos.items.filter(i => !i.done), over = open.filter(i => i.due && i.due < t), due = open.filter(i => i.due === t && !inT3(i.id));
   try { renderCos(); } catch (e) {}
   // Right now
   const h = state.habits, oz = r1(h.water.reduce((a, b) => a + b, 0)), hl = h.health, wins = winsToday().length + habitWins().length;
-  $("#snapNow .card").innerHTML = `<span class="eyebrow">Right now</span><div class="snnow"><div><b>${oz}</b>oz water</div><div><b>${hl ? Math.round(num(hl.move)) : 0}</b>kcal move</div><div><b>${wins}</b>wins today</div></div><div class="btns" style="margin-top:8px"><button class="ghost small" data-act="water" data-oz="16.9">+ 16.9 oz</button><button class="ghost small" data-act="water" data-oz="33.8">+ 33.8 oz</button></div>`;
+  $("#snapNow .card").innerHTML = `<span class="eyebrow">Right now</span><div class="snnow"><div>${rgBig(oz / (num(state.settings.waterGoal) || 100), Math.round(oz), "#5b9bb0")}oz water</div><div>${rgBig((hl ? num(hl.move) : 0) / (ringGoals().move || 600), hl ? Math.round(num(hl.move)) : 0, "#c07a80")}kcal move</div><div>${rgBig(wins / 3, wins, "#66765f")}wins today</div></div><div class="btns" style="margin-top:8px"><button class="ghost small" data-act="water" data-oz="16.9">+ 16.9 oz</button><button class="ghost small" data-act="water" data-oz="33.8">+ 33.8 oz</button></div>`;
   // badge
   const bd = $("#planBdg"), n = over.length; if (bd) { bd.hidden = !n; bd.textContent = n; }
   const fb2 = $("#bizBdg"), fn = (state.home.follow || []).filter(f => f.date && f.date <= t).length; if (fb2) { fb2.hidden = !fn; fb2.textContent = fn; }
