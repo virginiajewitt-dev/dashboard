@@ -661,7 +661,8 @@ h1,h2,h3,.eyebrow,.panel-top h2{font-family:var(--hf)}
 .sec-head h2,.td-head h2,.card .eyebrow,.ks-h .eyebrow,.g-head h2{font-family:var(--hf);font-weight:700;font-size:23px;line-height:1.1;letter-spacing:0;text-transform:none;color:var(--ink);border:0;padding:0}
 .sec-head h2,.td-head h2{border:0!important;padding:0!important}
 /* widget shell: the title lives inside the same glass panel as the content */
-.w:has(>.sec-head):not(#goals){background:var(--card);border:1px solid var(--cardline);border-radius:22px;padding:16px 18px;box-shadow:var(--shadow),inset 0 0 0 1px color-mix(in srgb,var(--gold) 36%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);gap:12px}
+.w:has(>.sec-head):not(#goals){background:var(--card);border:1px solid var(--cardline);--cut:16px;position:relative;border-radius:0;clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut));padding:16px 18px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 36%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);gap:12px}
+.w:has(>.sec-head):not(#goals)::before{content:"";position:absolute;inset:0;pointer-events:none;--d:color-mix(in srgb,var(--gold) 55%,transparent);background:linear-gradient(135deg,transparent 10.8px,var(--d) 11.2px,var(--d) 12.6px,transparent 13px) top left/22px 22px no-repeat,linear-gradient(225deg,transparent 10.8px,var(--d) 11.2px,var(--d) 12.6px,transparent 13px) top right/22px 22px no-repeat,linear-gradient(315deg,transparent 10.8px,var(--d) 11.2px,var(--d) 12.6px,transparent 13px) bottom right/22px 22px no-repeat,linear-gradient(45deg,transparent 10.8px,var(--d) 11.2px,var(--d) 12.6px,transparent 13px) bottom left/22px 22px no-repeat}
 .w:has(>.sec-head):not(#goals) .card{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;border-radius:0}
 .w:has(>.sec-head):not(#goals) .card::after{display:none}
 .w:has(>.sec-head):not(#goals) .card+.card,.w:has(>.sec-head):not(#goals) .stack>.card+.card{border-top:1px solid var(--line);padding-top:14px}
@@ -773,6 +774,21 @@ button,input,select,textarea{font-family:inherit}
 .bk.is-next .bk-ribbon{background:var(--gold)}
 .dump-item .small.ghost{white-space:nowrap}
 .bk-act{gap:5px!important}.bk-act .chip,.bk-act .ghost{padding:4px 10px!important;min-height:0!important;font-size:12.5px!important;white-space:nowrap}
+
+/* v119: clipped-corner panels everywhere + see-through cards */
+.card:not(#parents .card),.quote,.astro,.ph,.gearmenu{--cut:16px;position:relative;border-radius:0!important;clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 36%,transparent)}
+.card:not(#parents .card)::before,.quote::before,.astro::before,.ph::before,.gearmenu::before{content:"";position:absolute;inset:0;pointer-events:none;--d:color-mix(in srgb,var(--gold) 55%,transparent);background:linear-gradient(135deg,transparent 10.8px,var(--d) 11.2px,var(--d) 12.6px,transparent 13px) top left/22px 22px no-repeat,linear-gradient(225deg,transparent 10.8px,var(--d) 11.2px,var(--d) 12.6px,transparent 13px) top right/22px 22px no-repeat,linear-gradient(315deg,transparent 10.8px,var(--d) 11.2px,var(--d) 12.6px,transparent 13px) bottom right/22px 22px no-repeat,linear-gradient(45deg,transparent 10.8px,var(--d) 11.2px,var(--d) 12.6px,transparent 13px) bottom left/22px 22px no-repeat}
+.welcome .quote::after,.welcome .astro::after,#snapTop3 .card::after,#cosPanel::after{display:none}
+.w:has(>.sec-head):not(#goals) .card,.w:has(>.sec-head):not(#goals) .card::before{clip-path:none;box-shadow:none;background-image:none}
+.w:has(>.sec-head):not(#goals) .card::before{content:none}
+[data-theme=garden]{--card:rgba(250,249,242,.6)}
+[data-theme=wine]{--card:rgba(255,238,242,.68)}
+[data-theme=sage]{--card:rgba(252,251,246,.62)}
+[data-theme=sunrise]{--card:rgba(255,251,245,.62)}
+[data-theme=midnight]{--card:rgba(234,238,252,.7)}
+[data-theme=evening]{--card:rgba(42,35,44,.6)}
+[data-theme=fleurs]{--card:rgba(251,245,234,.66)}
+:root:not([data-theme]){--card:rgba(255,238,242,.68)}
 </style>
 </head>
 <body data-tab="home">
