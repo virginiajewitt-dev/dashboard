@@ -760,6 +760,19 @@ button,input,select,textarea{font-family:inherit}
 .card .eyebrow{font-size:15px!important;font-weight:800!important}
 .bk-title,.bk-author,.bk-note,.bk-blank span,.stk.pic .cap{font-family:"Nunito",sans-serif}
 .bk-title{font-size:19px;font-weight:800}.bk-author{font-style:normal;font-weight:700;font-size:14px}.bk-note{font-style:normal;font-size:14px}
+.stk:nth-child(4n+1){background:color-mix(in srgb,var(--gold) 38%,#fff)}
+.stk:nth-child(4n+2){background:color-mix(in srgb,var(--accent2) 32%,#fff)}
+.stk:nth-child(4n+3){background:color-mix(in srgb,var(--accent) 30%,#fff)}
+.stk:nth-child(4n+4){background:color-mix(in srgb,color-mix(in srgb,var(--accent),var(--accent2)) 30%,#fff)}
+.stk{color:#2b2420}.stk-x{color:#2b2420}
+.bk-act{flex-wrap:wrap!important}
+.bk-act .chip[aria-pressed=true]{background:var(--gold);color:#2b2420;border-color:var(--gold)}
+.bk-rm{margin-left:auto;color:#8a3b34;border-color:color-mix(in srgb,#8a3b34 45%,transparent)}
+.bk-next{font:800 11px "Nunito",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8a6d2f;margin-bottom:2px}
+.bk.is-next{box-shadow:0 8px 18px rgba(60,40,30,.2),inset 0 0 0 4px #fffdf6,inset 0 0 0 6px var(--gold)}
+.bk.is-next .bk-ribbon{background:var(--gold)}
+.dump-item .small.ghost{white-space:nowrap}
+.bk-act{gap:5px!important}.bk-act .chip,.bk-act .ghost{padding:4px 10px!important;min-height:0!important;font-size:12.5px!important;white-space:nowrap}
 </style>
 </head>
 <body data-tab="home">
@@ -1954,7 +1967,7 @@ function renderTodos() {
 /* ---------- brain dump ---------- */
 function renderDump() {
   const it = state.dump.items;
-  $("#dumpList").innerHTML = it.length ? it.map(i => `<div class="dump-item"><span>${esc(i.text)}</span><button class="small" data-act="dumpToTodo" data-id="${i.id}">→ To-do</button><button class="x" data-act="dumpDel" data-id="${i.id}" aria-label="Delete">✕</button></div>`).join("") : `<div class="empty">Empty head. Empty list. 🌿</div>`;
+  $("#dumpList").innerHTML = it.length ? it.map(i => `<div class="dump-item"><span>${esc(i.text)}</span><button class="small ghost" data-act="dumpEdit" data-id="${i.id}" aria-label="Edit">✎ Edit</button><button class="small" data-act="dumpToTodo" data-id="${i.id}">→ To-do</button><button class="x" data-act="dumpDel" data-id="${i.id}" aria-label="Delete">✕</button></div>`).join("") : `<div class="empty">Empty head. Empty list. 🌿</div>`;
 }
 
 /* ---------- parents: meds & refills ---------- */
@@ -2124,6 +2137,8 @@ const ACT = {
     const lines = $("#dumpText").value.split("\n").map(x => x.trim()).filter(Boolean); if (!lines.length) return;
     update("dump", s => lines.forEach(t => s.items.unshift({ id: uid(), text: t, t: Date.now() }))); $("#dumpText").value = "";
   },
+  dumpEdit: b => { const i = state.dump.items.find(x => x.id === b.dataset.id); if (!i) return; openSheet("Edit brain dump", `<textarea id="dumpEditText" maxlength="400" rows="4">${esc(i.text)}</textarea><div class="row" style="margin-top:12px"><button class="primary" data-act="dumpEditSave" data-id="${i.id}">Save</button><button class="ghost" data-act="sheetClose">Cancel</button></div>`); setTimeout(() => { const t = $("#dumpEditText"); if (t) t.focus(); }, 60); },
+  dumpEditSave: b => { const v = $("#dumpEditText").value.trim().slice(0, 400); if (!v) { $("#dumpEditText").focus(); return; } update("dump", s => { const i = s.items.find(x => x.id === b.dataset.id); if (i) i.text = v; }); closeSheet(); },
   dumpDel: b => update("dump", s => { s.items = s.items.filter(i => i.id !== b.dataset.id); }),
   dumpToTodo: b => {
     const i = state.dump.items.find(x => x.id === b.dataset.id);
@@ -2894,12 +2909,13 @@ function bookCover(b) {
 document.addEventListener("error", e => { const i = e.target; if (i && i.classList && i.classList.contains("bk-img") && i.tagName === "IMG") { const d = document.createElement("div"); d.className = "bk-img bk-blank"; d.innerHTML = "<span>" + (i.dataset.t || "") + "</span>"; i.replaceWith(d); } }, true);
 function renderTbr() {
   const S = state.settings; if (!S || !$("#tbrList")) return;
-  const all = S.tbr || [], cnt = k => k === "all" ? all.length : all.filter(b => b.status === k).length;
-  $("#tbrFilters").innerHTML = [["all", "All"], ["want", "Want to read"], ["reading", "Reading now"], ["done", "Finished"]].map(([k, l]) => `<button class="chip" data-act="tbrFilter" data-k="${k}" aria-pressed="${tbrFilter === k}">${l} (${cnt(k)})</button>`).join("");
-  const rank = { reading: 0, want: 1, done: 2 };
-  const list = all.filter(b => tbrFilter === "all" || b.status === tbrFilter).map((b, i) => [b, i]).sort((x, y) => rank[x[0].status] - rank[y[0].status] || x[1] - y[1]).map(x => x[0]);
-  $("#tbrSum").textContent = all.length ? cnt("want") + " to read · " + cnt("reading") + " reading · " + cnt("done") + " finished" : "Books I want to read.";
-  $("#tbrList").innerHTML = list.length ? list.map(b => `<article class="bk st-${b.status}"><span class="bk-ribbon" title="${BOOK_ST[b.status]}"></span><div class="bk-cover">${bookCover(b)}</div><div class="bk-body"><div class="bk-title">${esc(b.title)}</div><div class="bk-author">${esc(b.author || "Author unknown")}</div><div class="bk-meta">${[b.pages ? b.pages + " pages" : "", b.year || ""].filter(Boolean).join(" · ")}</div>${(b.subjects || []).length ? `<div class="bk-tags">${b.subjects.slice(0, 3).map(s => `<span>${esc(s)}</span>`).join("")}</div>` : ""}<div class="bk-note ${b.note ? "" : "empty"}">${b.note ? esc(b.note) : "Why I want to read it…"}</div><div class="bk-act"><button class="chip" data-act="bookStatus" data-id="${b.id}">${BOOK_ST[b.status]} ↻</button><button class="ghost small" data-act="bookNote" data-id="${b.id}">Note</button><button class="xbtn" data-act="bookDel" data-id="${b.id}" aria-label="Remove ${esc(b.title)}">✕</button></div></div></article>`).join("") : `<div class="empty">${all.length ? "Nothing here yet." : "Search for your first book above."}</div>`;
+  const all = S.tbr || [], nx = b => !!b.next && b.status !== "done";
+  const cnt = k => k === "all" ? all.length : k === "next" ? all.filter(nx).length : all.filter(b => b.status === k).length;
+  $("#tbrFilters").innerHTML = [["all", "All"], ["next", "Next up"], ["want", "Want to read"], ["reading", "Reading now"], ["done", "Finished"]].map(([k, l]) => `<button class="chip" data-act="tbrFilter" data-k="${k}" aria-pressed="${tbrFilter === k}">${l} (${cnt(k)})</button>`).join("");
+  const rank = b => nx(b) ? 0 : b.status === "reading" ? 1 : b.status === "want" ? 2 : 3;
+  const list = all.filter(b => tbrFilter === "all" || (tbrFilter === "next" ? nx(b) : b.status === tbrFilter)).map((b, i) => [b, i]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map(x => x[0]);
+  $("#tbrSum").textContent = all.length ? cnt("next") + " next up · " + cnt("want") + " to read · " + cnt("reading") + " reading · " + cnt("done") + " finished" : "Books I want to read.";
+  $("#tbrList").innerHTML = list.length ? list.map(b => `<article class="bk st-${b.status} ${nx(b) ? "is-next" : ""}"><span class="bk-ribbon" title="${nx(b) ? "Next up" : BOOK_ST[b.status]}"></span><div class="bk-cover">${bookCover(b)}</div><div class="bk-body">${nx(b) ? `<div class="bk-next">★ Next up</div>` : ""}<div class="bk-title">${esc(b.title)}</div><div class="bk-author">${esc(b.author || "Author unknown")}</div><div class="bk-meta">${[b.pages ? b.pages + " pages" : "", b.year || ""].filter(Boolean).join(" · ")}</div>${(b.subjects || []).length ? `<div class="bk-tags">${b.subjects.slice(0, 3).map(s => `<span>${esc(s)}</span>`).join("")}</div>` : ""}<div class="bk-note ${b.note ? "" : "empty"}">${b.note ? esc(b.note) : "Why I want to read it…"}</div><div class="bk-act">${b.status === "done" ? "" : `<button class="chip" data-act="bookNext" data-id="${b.id}" aria-pressed="${nx(b)}">${nx(b) ? "★ Next" : "☆ Next"}</button>`}<button class="chip" data-act="bookStatus" data-id="${b.id}">${BOOK_ST[b.status]} ↻</button><button class="ghost small" data-act="bookNote" data-id="${b.id}">Note</button><button class="ghost small bk-rm" data-act="bookDel" data-id="${b.id}">Remove</button></div></div></article>`).join("") : `<div class="empty">${all.length ? "Nothing here yet." : "Search for your first book above."}</div>`;
 }
 let bookHits = [];
 function addBook(x) { setS(s => { (s.tbr = s.tbr || []).unshift({ id: uid(), title: x.title, author: x.author || "", year: x.year || "", pages: x.pages || "", cover: x.cover || "", subjects: x.subjects || [], status: "want", note: "", added: Date.now() }); }); }
@@ -2923,8 +2939,10 @@ Object.assign(ACT, {
   bookPick: b => { const x = bookHits[+b.dataset.i]; if (x) addBook(x); $("#bookHits").innerHTML = ""; $("#bookQ").value = ""; },
   bookManual: () => { const q = $("#bookQ").value.trim(); if (q) addBook({ title: q }); $("#bookHits").innerHTML = ""; $("#bookQ").value = ""; },
   bookHitsClear: () => { $("#bookHits").innerHTML = ""; },
-  bookStatus: b => setS(s => { const x = (s.tbr || []).find(k => k.id === b.dataset.id); if (x) x.status = x.status === "want" ? "reading" : x.status === "reading" ? "done" : "want"; }),
-  bookDel: b => setS(s => { s.tbr = (s.tbr || []).filter(k => k.id !== b.dataset.id); }),
+  bookStatus: b => setS(s => { const x = (s.tbr || []).find(k => k.id === b.dataset.id); if (x) { x.status = x.status === "want" ? "reading" : x.status === "reading" ? "done" : "want"; if (x.status === "done") x.next = false; } }),
+  bookDel: b => { const x = (state.settings.tbr || []).find(k => k.id === b.dataset.id); if (!x) return; openSheet("Remove this book?", `<p style="margin:0 0 12px"><b>${esc(x.title)}</b><br><span class="muted tiny">It will be taken off your reading list.</span></p><div class="row"><button class="primary" data-act="bookDelYes" data-id="${x.id}">Remove it</button><button class="ghost" data-act="sheetClose">Keep it</button></div>`); },
+  bookDelYes: b => { setS(s => { s.tbr = (s.tbr || []).filter(k => k.id !== b.dataset.id); }); closeSheet(); toast("Removed."); },
+  bookNext: b => { const all = state.settings.tbr || [], x = all.find(k => k.id === b.dataset.id); if (!x) return; if (!x.next && all.filter(k => k.next && k.status !== "done").length >= 3) { toast("Next up is full (3). Un-star one first."); return; } setS(s => { const y = (s.tbr || []).find(k => k.id === b.dataset.id); if (y) y.next = !y.next; }); },
   bookNote: b => { const x = (state.settings.tbr || []).find(k => k.id === b.dataset.id); if (!x) return; openSheet("Why this book?", `<textarea id="bkNote" maxlength="400" rows="4" placeholder="Who told you about it? What do you hope to get from it?">${esc(x.note || "")}</textarea><div class="row" style="margin-top:12px"><button class="primary" data-act="bookNoteSave" data-id="${x.id}">Save</button></div>`); },
   bookNoteSave: b => { const v = $("#bkNote").value.trim(); setS(s => { const x = (s.tbr || []).find(k => k.id === b.dataset.id); if (x) x.note = v; }); closeSheet(); },
   navHide: () => { const on = document.body.classList.toggle("navhid"); try { localStorage.setItem("navhid", on ? "1" : ""); } catch (e) {} }
