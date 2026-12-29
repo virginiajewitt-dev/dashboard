@@ -911,7 +911,7 @@ button.gcr{cursor:pointer}
         <input id="todoDue" type="date" aria-label="Due date (optional)">
       </div>
       <div class="chips" id="todoFilters"></div>
-      <div class="todo-hint">☆ Star up to 3 to pin them to the top and to Home. ▲ ▼ puts things in the order you want to do them.</div>
+      <div class="todo-hint">☆ Star up to 3 to pin them to the top and to Home. Drag a row to put things in the order you want to do them.</div>
       <div id="todoList"></div>
     </div>
   </section>
@@ -1340,7 +1340,7 @@ function renderFor(key) {
   try { renderSnap(); } catch (e) { /* snapshot is best-effort */ }
   if (key === "todos" || key === "top3" || key === "settings") { try { queueSnapshot(); } catch (e) {} }
   ({ todos: () => { renderTodos(); renderTop3(); renderTimeline(); }, dump: renderDump, top3: () => { renderTop3(); renderTodos(); renderTimeline(); }, tracker: renderTracker, goals: renderGoals, parents: renderParents, home: renderHome,
-     settings: () => { applyTheme(); renderExtras(); renderKids(); renderHabits(); renderGoals(); renderTracker(); renderAstro(); renderStars(); renderGoals(); renderMonth(); } })[key]();
+     settings: () => { applyTheme(); renderExtras(); try { renderTodos(); } catch (e) {} renderKids(); renderHabits(); renderGoals(); renderTracker(); renderAstro(); renderStars(); renderGoals(); renderMonth(); } })[key]();
 }
 
 /* ---------- theme ---------- */
@@ -1927,7 +1927,7 @@ function rollTop3() {
 const t3Todo = i => i.todoId ? state.todos.items.find(x => x.id === i.todoId) : null;
 const t3Done = i => { const t = t3Todo(i); return t ? !!t.done : !!i.done; };
 const t3Text = i => { const t = t3Todo(i); return t ? t.text : i.text; };
-const mvBtns = (act, id, n, len) => `<button class="mv" data-act="${act}" data-id="${id}" data-d="-1" aria-label="Move up" ${n === 0 ? "disabled" : ""}>▲</button><button class="mv" data-act="${act}" data-id="${id}" data-d="1" aria-label="Move down" ${n === len - 1 ? "disabled" : ""}>▼</button>`;
+const mvBtns = () => "";
 const inT3 = id => state.top3.items.some(x => x.todoId === id);
 const todoRow = (i, pre = "", arrows = "") => { const d = dueInfo(i.due); return `<div class="todo ${i.done ? "done" : (d && d.cls ? d.cls : "")}" ${i.done ? "" : `draggable="true" data-id="${i.id}"`}>${pre}<button class="chk" data-act="todoToggle" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">✓</button><div class="tt"><span class="tn">${esc(i.text)}</span><span class="cat">${esc(i.section)}</span>${d && !i.done ? `<span class="due ${d.cls}">${esc(d.lbl.replace("Overdue · ", ""))}</span>` : ""}${i.sched && !i.done && i.sched.d >= dKey() ? `<span class="due">🕒 ${esc(schedLbl(i).replace(/^Today /, ""))}</span>` : ""}</div>${i.done ? "" : `${arrows}<button class="x t3i ${inT3(i.id) ? "on" : ""}" data-act="todoStar" data-id="${i.id}" aria-label="${inT3(i.id) ? "Move back to list" : "Make Top 3"}" title="${inT3(i.id) ? "Back to list" : "Top 3"}">${inT3(i.id) ? "★" : "☆"}</button><button class="x" data-act="todoMenu" data-id="${i.id}" aria-label="More">⋯</button>`}${i.done ? `<button class="x" data-act="todoDel" data-id="${i.id}" aria-label="Delete">✕</button>` : ""}</div>`; };
 function renderTop3() {
@@ -1938,7 +1938,7 @@ function renderTop3() {
     if (t) return todoRow(t, `<span class="num">${n + 1}</span>`, mv);
     return `<div class="todo ${x.done ? "done" : ""}"><span class="num">${n + 1}</span><button class="chk" data-act="top3Toggle" data-id="${x.id}" aria-pressed="${!!x.done}" aria-label="Done">✓</button><div class="tt">${esc(x.text)}</div>${mv}<button class="x" data-act="top3Del" data-id="${x.id}" aria-label="Remove from Top 3">✕</button></div>`;
   }).join("");
-  $("#top3List").innerHTML = `<div class="tg t3g"><h3>Top 3 today <span>${t3Open().length} of 3</span></h3>${rows || `<div class="empty">Tap “☆ Top 3” on any to-do below to put it here. ▲ ▼ sets the order, “↓ To list” sends one back.</div>`}</div>`;
+  $("#top3List").innerHTML = `<div class="tg t3g"><h3>Top 3 today <span>${t3Open().length} of 3</span></h3>${rows || `<div class="empty">Tap “☆ Top 3” on any to-do below to put it here. Drag to set the order, “↓ To list” sends one back.</div>`}</div>`;
 }
 const t3Open = () => state.top3.items.filter(x => !t3Done(x));
 function addTop3(text, todoId) {
@@ -2001,6 +2001,7 @@ function renderTodos() {
   visIds = rest.map(i => i.id);
   const rows = starred.map((i, n) => todoRow(i, `<span class="num">${n + 1}</span>`, mvBtns("todoMove", i.id, n, starred.length))).join("") + rest.map((i, n) => todoRow(i, "", mvBtns("todoReorder", i.id, n, rest.length))).join("");
   let html = rows ? `<div class="tg flat">${rows}</div>` : "";
+  if (todoFilter === "All") { const wk = weekGet(), sr = []; wk.items.forEach((g, n) => { if (g && g.text) (g.steps || []).forEach(q => { if (!q.d) sr.push(`<div class="todo"><button class="chk" data-act="wkStepQ" data-g="${n}" data-s="${q.id}" aria-pressed="false" aria-label="Done">✓</button><div class="tt"><span class="tn">${esc(q.t)}</span><span class="cat">🎯 ${esc(g.text.slice(0, 28))}</span></div></div>`); }); }); if (sr.length) html = `<div class="tg"><h3>Weekly goal steps <span>${sr.length}</span></h3>${sr.join("")}</div>` + html; }
   if (!html) html = `<div class="empty">Nothing open here. Nice. ✨</div>`;
   const dn = done.filter(i => todoFilter === "All" || i.section === todoFilter);
   if (dn.length) html += `<div class="tg"><h3>Done <span>${dn.length}</span> <button class="ghost small" data-act="todosClearDone" style="margin-left:auto">Clear done</button></h3>${dn.slice(0, 15).map(i => todoRow(i)).join("")}</div>`;
@@ -2283,7 +2284,7 @@ const ACT = {
   personDel: b => { update("settings", s => { s.people = (s.people || []).filter(x => x.id !== b.dataset.id); }); },
   tlDay: b => { tlDay = +b.dataset.v; tlScrollKey = ""; renderTimeline(); },
   todoMenu: b => { const i = state.todos.items.find(x => x.id === b.dataset.id); if (!i) return;
-    openSheet("To-do", `<div class="card"><div style="font-weight:600;margin-bottom:6px;overflow-wrap:anywhere">${esc(i.text)}</div>${[["focusTodo", "▶ Start here"], ["tlPick", "🕒 Give it a time"], ["todoEdit", "✎ Edit"], ["todoDel", "✕ Delete"]].map(([a, l]) => `<button class="swap" data-act="tmDo" data-do="${a}" data-id="${i.id}">${l}</button>`).join("")}</div>`); },
+    openSheet("To-do", `<div class="card"><div style="font-weight:600;margin-bottom:6px;overflow-wrap:anywhere">${esc(i.text)}</div>${[["focusTodo", "▶ Start here"], ["tlPick", "🕒 Give it a time"], ["todoWeekGoal", "🎯 Make it a weekly goal"], ["todoEdit", "✎ Edit"], ["todoDel", "✕ Delete"]].map(([a, l]) => `<button class="swap" data-act="tmDo" data-do="${a}" data-id="${i.id}">${l}</button>`).join("")}</div>`); },
   tmDo: b => { closeSheet(); ACT[b.dataset.do](b); },
   gear: () => { const m = $("#gearMenu"); m.hidden = !m.hidden; },
   tlPick: b => schedSheet(state.todos.items.find(x => x.id === b.dataset.id)),
@@ -2839,7 +2840,7 @@ function wkSheet(n) {
   const x = weekGet().items[n]; if (!x || !x.text) { ACT.weekEdit(); return; }
   const st = x.steps || [], dn = st.filter(q => q.d).length;
   const rows = st.map(q => `<div class="wk-step ${q.d ? "done" : ""}"><button class="chk" data-act="wkStepTog" data-g="${n}" data-s="${q.id}" aria-pressed="${!!q.d}" aria-label="Step done">✓</button><span class="tx">${esc(q.t)}</span><button class="ghost small" data-act="wkStepDel" data-g="${n}" data-s="${q.id}" aria-label="Remove step">✕</button></div>`).join("");
-  openSheet(x.text, `<div class="card"><span class="eyebrow">${st.length ? `${dn} of ${st.length} steps done` : "Break it into small steps"}</span>${rows || `<p class="muted tiny" style="margin:8px 0">Add the first tiny step. The ring fills as you check them off.</p>`}<div class="wk-add"><input id="wkStepIn" type="text" maxlength="90" placeholder="Next small step…" aria-label="New step"><button class="primary" data-act="wkStepAdd" data-g="${n}">Add</button></div><div class="btns" style="margin-top:10px">${st.length ? "" : `<button class="ghost" data-act="wkGoalDone" data-g="${n}">${x.done ? "Mark not done" : "Mark whole goal done"}</button>`}<button class="ghost" data-act="weekEdit">Rename goals</button></div></div>`);
+  openSheet(x.text, `<div class="card"><span class="eyebrow">${st.length ? `${dn} of ${st.length} steps done` : "Break it into small steps"}</span>${rows || `<p class="muted tiny" style="margin:8px 0">Add the first tiny step. The ring fills as you check them off.</p>`}<div class="wk-add"><input id="wkStepIn" type="text" maxlength="90" placeholder="Next small step…" aria-label="New step"><button class="primary" data-act="wkStepAdd" data-g="${n}">Add</button></div>${(() => { const op = state.todos.items.filter(t => !t.done); return op.length ? `<div class="wk-add"><select id="wkPick" aria-label="Pick a to-do">${op.map(t => `<option value="${t.id}">${esc(t.text.slice(0, 60))}</option>`).join("")}</select><button class="ghost" data-act="wkPickTodo" data-g="${n}">Add from to-do</button></div>` : ""; })()}<div class="btns" style="margin-top:10px">${st.length ? "" : `<button class="ghost" data-act="wkGoalDone" data-g="${n}">${x.done ? "Mark not done" : "Mark whole goal done"}</button>`}<button class="ghost" data-act="weekEdit">Rename goals</button></div></div>`);
 }
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "wkStepIn") { e.preventDefault(); const b = e.target.closest(".card").querySelector("[data-act=wkStepAdd]"); if (b) b.click(); } });
 const setS = fn => update("settings", s => fn(s));
@@ -2882,6 +2883,9 @@ Object.assign(ACT, {
   weekEdit: () => { const w = weekGet(); openSheet("This week's top three", `<div class="card"><span class="eyebrow">Three things that would make this week a win</span>${[0, 1, 2].map(n => `<input id="wkIn${n}" type="text" maxlength="90" style="margin:6px 0" value="${esc((w.items[n] || {}).text || "")}" placeholder="Goal ${n + 1}" aria-label="Weekly goal ${n + 1}">`).join("")}<div class="btns"><button class="primary" data-act="weekSave">Save</button></div></div>`); },
   weekSave: () => { const w = weekGet(); setS(s => { s.week = { k: wkKey(), items: [0, 1, 2].map(n => { const t = val("#wkIn" + n).slice(0, 90), p = w.items[n]; const keep = p && t; return { id: (p && p.id) || uid(), text: t, done: !!(p && p.text === t && p.done), steps: keep ? JSON.parse(JSON.stringify(p.steps || [])) : [] }; }) }; }); closeSheet(); },
   weekGoal: b => wkSheet(+b.dataset.i),
+  todoWeekGoal: b => { const i = state.todos.items.find(x => x.id === b.dataset.id); if (!i) return; const w = weekGet(); const n = [0, 1, 2].find(k => !(w.items[k] && w.items[k].text)); if (n === undefined) { toast("Your 3 weekly goals are full. Finish or rename one first."); return; } wkMut(n, x => { x.text = i.text.slice(0, 90); x.done = false; x.steps = []; }); toast("Added as weekly goal " + (n + 1) + "."); },
+  wkStepQ: b => { const n = +b.dataset.g, id = b.dataset.s; wkMut(n, x => { const q = (x.steps || []).find(z => z.id === id); if (q) q.d = !q.d; const was = x.done; x.done = x.steps.length > 0 && x.steps.every(z => z.d); if (x.done && !was) toast("Weekly goal done. Big one."); }); },
+  wkPickTodo: b => { const n = +b.dataset.g, sel = $("#wkPick"), i = sel && state.todos.items.find(x => x.id === sel.value); if (!i) return; wkMut(n, x => { x.steps = x.steps || []; if (x.steps.length < 12) x.steps.push({ id: uid(), t: i.text.slice(0, 90), d: false }); x.done = x.steps.every(z => z.d); }); wkSheet(n); },
   wkStepTog: b => { const n = +b.dataset.g, id = b.dataset.s; wkMut(n, x => { const q = (x.steps || []).find(z => z.id === id); if (q) q.d = !q.d; const was = x.done; x.done = x.steps.length > 0 && x.steps.every(z => z.d); if (x.done && !was) toast("Weekly goal done. Big one."); }); wkSheet(n); },
   wkStepDel: b => { const n = +b.dataset.g, id = b.dataset.s; wkMut(n, x => { x.steps = (x.steps || []).filter(z => z.id !== id); x.done = x.steps.length > 0 && x.steps.every(z => z.d); }); wkSheet(n); },
   wkStepAdd: b => { const n = +b.dataset.g, v = ($("#wkStepIn").value || "").trim().slice(0, 90); if (!v) { $("#wkStepIn").focus(); return; } wkMut(n, x => { x.steps = x.steps || []; if (x.steps.length < 12) x.steps.push({ id: uid(), t: v, d: false }); x.done = x.steps.every(z => z.d); }); wkSheet(n); const i = $("#wkStepIn"); if (i) i.focus(); },
