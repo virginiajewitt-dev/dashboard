@@ -804,6 +804,20 @@ button,input,select,textarea{font-family:inherit}
 .rgarc{animation:rgIn 1s ease-out}
 @keyframes rgIn{from{stroke-dasharray:0 200}}
 @media (prefers-reduced-motion:reduce){.rgarc{animation:none}}
+/* v121: vivid photo + goal cards with steps */
+@media(min-width:701px){html[data-theme=garden]::before{opacity:1!important;-webkit-mask-image:none!important;mask-image:none!important;filter:saturate(1.15)}}
+@media(max-width:700px){html[data-theme=garden]::before{opacity:.9!important;filter:saturate(1.12)}}
+.wk-t.gc{background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.7);border-radius:20px;padding:12px 14px;gap:12px;align-items:center}
+.gc .gcr{flex:none;display:block;background:none;border:0;padding:0;min-height:0;width:54px;height:54px;color:var(--ink);cursor:default}
+button.gcr{cursor:pointer}
+.gc .gmain{flex:1;min-width:0;background:none;border:0;padding:0;min-height:0;text-align:left;color:inherit;font:inherit;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+.gc .gt{font:700 15px/1.25 "Nunito",sans-serif;overflow-wrap:anywhere}
+.gc .gs{font:400 13px "Nunito",sans-serif;color:var(--muted)}
+.gc.done .gt{text-decoration:line-through;opacity:.6}
+.wk-step{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:var(--soft);margin-top:6px}
+.wk-step .tx{flex:1;min-width:0;overflow-wrap:anywhere;font:600 15px "Nunito",sans-serif}
+.wk-step.done .tx{text-decoration:line-through;opacity:.55}
+.wk-add{display:flex;gap:8px;margin-top:10px}.wk-add input{flex:1;min-width:0}
 </style>
 </head>
 <body data-tab="home">
@@ -2078,6 +2092,7 @@ function renderTracker() {
 let editingGoals = false;
 const PC = ["var(--accent2)", "var(--accent)", "var(--gold)", "var(--accent)"];
 const rgBig = (f, val, color) => { const C = 2 * Math.PI * 26, p = Math.max(0, Math.min(1, f || 0)); return `<svg viewBox="0 0 64 64" width="58" height="58" role="img" aria-label="${Math.round(p * 100)} percent"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-opacity=".13" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)" class="rgarc"/><text x="32" y="37" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor">${val}</text></svg>`; };
+const gRing = (f, color, done) => { const C = 2 * Math.PI * 26, p = Math.max(0, Math.min(1, f || 0)); return `<svg viewBox="0 0 64 64" width="54" height="54" role="img" aria-label="${Math.round(p * 100)} percent"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-opacity=".13" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)" class="rgarc"/>${done ? `<path d="M22 33l7 7 13-14" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` : `<text x="32" y="37" text-anchor="middle" font-size="14" font-weight="800" fill="currentColor">${Math.round(p * 100)}%</text>`}</svg>`; };
 const ring = (a, b) => { const f = b ? a / b : 0, C = 2 * Math.PI * 15; return `<svg viewBox="0 0 36 36" width="34" height="34" role="img" aria-label="${Math.round(f * 100)} percent done"><circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-opacity=".16" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="var(--pc,var(--accent))" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 18 18)"/><text x="18" y="21.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor">${Math.round(f * 100)}</text></svg>`; };
 function renderGoals() {
   try { renderMonthGoals(); } catch (e) {}
@@ -2792,7 +2807,8 @@ function renderSnap() {
   const t = dKey(), now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
   // Week strip + today's Top 3
   const it = state.top3.items, wk = weekGet();
-  const wkTiles = [0, 1, 2].map(n => { const x = wk.items[n]; return x && x.text ? `<div class="wk-t ${x.done ? "done" : ""}">${`<button class="chk" data-act="weekToggle" data-i="${n}" aria-pressed="${!!x.done}" aria-label="Done">✓</button>`}<div class="tx">${esc(x.text)}</div></div>` : `<button class="wk-t empty-t" data-act="weekEdit">＋ Set a goal for the week</button>`; }).join("");
+  const GC = ["#66765f", "#c07a80", "#b79651"];
+  const wkTiles = [0, 1, 2].map(n => { const x = wk.items[n]; if (!(x && x.text)) return `<button class="wk-t empty-t" data-act="weekEdit">＋ Set a goal for the week</button>`; const st = x.steps || [], dn = st.filter(q => q.d).length, f = st.length ? dn / st.length : (x.done ? 1 : 0), sub = st.length ? `${dn} of ${st.length} step${st.length === 1 ? "" : "s"}` : (x.done ? "Done" : "Tap to add steps"); const rg = gRing(f, GC[n], !!x.done); return `<div class="wk-t gc ${x.done ? "done" : ""}">${st.length ? `<span class="gcr">${rg}</span>` : `<button class="gcr" data-act="weekToggle" data-i="${n}" aria-pressed="${!!x.done}" aria-label="Mark goal done">${rg}</button>`}<button class="gmain" data-act="weekGoal" data-i="${n}"><span class="gt">${esc(x.text)}</span><span class="gs">${sub}</span></button></div>`; }).join("");
   const t3chips = it.length ? it.map(x => { const td = t3Todo(x), done = t3Done(x); return `<span class="wk-chip ${done ? "done" : ""}">${td ? snChk("todoToggle", td.id, done) : snChk("top3Toggle", x.id, done)}<span class="tn">${esc(t3Text(x))}</span></span>`; }).join("") : `<span class="muted tiny">Pick up to 3 on the To-do page with ☆</span>`;
   $("#snapTop3 .card").innerHTML = `<div class="ks-h"><span class="eyebrow">This week's top three</span><span style="margin-left:auto;display:flex;gap:10px;align-items:center">${it.length ? ring(it.filter(t3Done).length, it.length) : ""}<button class="ghost small" data-act="weekEdit">✎ Edit</button></span></div><div class="wk">${wkTiles}</div><div class="wk-today"><span class="wk-lbl">Today · ${t3Open().length} of 3 left</span>${t3chips}</div>`;
   // Today
@@ -2818,6 +2834,14 @@ function renderSnap() {
 /* ---------- week strip + extra pages (notes, vision, gratitude, meals, money) ---------- */
 const wkKey = () => { const d = startOfDay(new Date()); return dKey(addDays(d, -((d.getDay() + 6) % 7))); };
 function weekGet() { const w = state.settings && state.settings.week; const k = wkKey(); return w && w.k === k && Array.isArray(w.items) ? w : { k, items: [] }; }
+function wkMut(n, fn) { setS(s => { const w = weekGet(); const items = [0, 1, 2].map(i => Object.assign({ id: uid(), text: "", done: false, steps: [] }, JSON.parse(JSON.stringify(w.items[i] || {})))); s.week = { k: w.k, items }; fn(items[n]); }); }
+function wkSheet(n) {
+  const x = weekGet().items[n]; if (!x || !x.text) { ACT.weekEdit(); return; }
+  const st = x.steps || [], dn = st.filter(q => q.d).length;
+  const rows = st.map(q => `<div class="wk-step ${q.d ? "done" : ""}"><button class="chk" data-act="wkStepTog" data-g="${n}" data-s="${q.id}" aria-pressed="${!!q.d}" aria-label="Step done">✓</button><span class="tx">${esc(q.t)}</span><button class="ghost small" data-act="wkStepDel" data-g="${n}" data-s="${q.id}" aria-label="Remove step">✕</button></div>`).join("");
+  openSheet(x.text, `<div class="card"><span class="eyebrow">${st.length ? `${dn} of ${st.length} steps done` : "Break it into small steps"}</span>${rows || `<p class="muted tiny" style="margin:8px 0">Add the first tiny step. The ring fills as you check them off.</p>`}<div class="wk-add"><input id="wkStepIn" type="text" maxlength="90" placeholder="Next small step…" aria-label="New step"><button class="primary" data-act="wkStepAdd" data-g="${n}">Add</button></div><div class="btns" style="margin-top:10px">${st.length ? "" : `<button class="ghost" data-act="wkGoalDone" data-g="${n}">${x.done ? "Mark not done" : "Mark whole goal done"}</button>`}<button class="ghost" data-act="weekEdit">Rename goals</button></div></div>`);
+}
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "wkStepIn") { e.preventDefault(); const b = e.target.closest(".card").querySelector("[data-act=wkStepAdd]"); if (b) b.click(); } });
 const setS = fn => update("settings", s => fn(s));
 const MD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const money = n => "$" + (Math.round(Number(n || 0) * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -2856,7 +2880,12 @@ document.addEventListener("change", async e => {
 const val = sel => { const e = $(sel); return e ? e.value.trim() : ""; };
 Object.assign(ACT, {
   weekEdit: () => { const w = weekGet(); openSheet("This week's top three", `<div class="card"><span class="eyebrow">Three things that would make this week a win</span>${[0, 1, 2].map(n => `<input id="wkIn${n}" type="text" maxlength="90" style="margin:6px 0" value="${esc((w.items[n] || {}).text || "")}" placeholder="Goal ${n + 1}" aria-label="Weekly goal ${n + 1}">`).join("")}<div class="btns"><button class="primary" data-act="weekSave">Save</button></div></div>`); },
-  weekSave: () => { const w = weekGet(); setS(s => { s.week = { k: wkKey(), items: [0, 1, 2].map(n => { const t = val("#wkIn" + n).slice(0, 90), p = w.items[n]; return { id: (p && p.id) || uid(), text: t, done: !!(p && p.text === t && p.done) }; }) }; }); closeSheet(); },
+  weekSave: () => { const w = weekGet(); setS(s => { s.week = { k: wkKey(), items: [0, 1, 2].map(n => { const t = val("#wkIn" + n).slice(0, 90), p = w.items[n]; const keep = p && t; return { id: (p && p.id) || uid(), text: t, done: !!(p && p.text === t && p.done), steps: keep ? JSON.parse(JSON.stringify(p.steps || [])) : [] }; }) }; }); closeSheet(); },
+  weekGoal: b => wkSheet(+b.dataset.i),
+  wkStepTog: b => { const n = +b.dataset.g, id = b.dataset.s; wkMut(n, x => { const q = (x.steps || []).find(z => z.id === id); if (q) q.d = !q.d; const was = x.done; x.done = x.steps.length > 0 && x.steps.every(z => z.d); if (x.done && !was) toast("Weekly goal done. Big one."); }); wkSheet(n); },
+  wkStepDel: b => { const n = +b.dataset.g, id = b.dataset.s; wkMut(n, x => { x.steps = (x.steps || []).filter(z => z.id !== id); x.done = x.steps.length > 0 && x.steps.every(z => z.d); }); wkSheet(n); },
+  wkStepAdd: b => { const n = +b.dataset.g, v = ($("#wkStepIn").value || "").trim().slice(0, 90); if (!v) { $("#wkStepIn").focus(); return; } wkMut(n, x => { x.steps = x.steps || []; if (x.steps.length < 12) x.steps.push({ id: uid(), t: v, d: false }); x.done = x.steps.every(z => z.d); }); wkSheet(n); const i = $("#wkStepIn"); if (i) i.focus(); },
+  wkGoalDone: b => { const n = +b.dataset.g; wkMut(n, x => { x.done = !x.done; if (x.done) toast("Weekly goal done. Big one."); }); wkSheet(n); },
   weekToggle: b => { const n = +b.dataset.i; setS(s => { const w = weekGet(); s.week = { k: w.k, items: [0, 1, 2].map(i => Object.assign({ id: uid(), text: "", done: false }, w.items[i] || {})) }; const x = s.week.items[n]; x.done = !x.done; if (x.done) toast("Weekly goal done. Big one."); }); },
   stickAdd: b => { const k = b.dataset.k, inp = $(b.dataset.in), v = inp.value.trim(); if (!v) { inp.focus(); return; } inp.value = ""; setS(s => { (s[k] = s[k] || []).unshift({ id: uid(), text: v.slice(0, 400) }); }); },
   visPhoto: () => $("#visFile").click(),
