@@ -1009,6 +1009,7 @@ button.gcr{cursor:pointer}
 <div class="sticks vis" id="visionList"></div></section>
   </div>
   <div class="pane" data-pane="astro" id="pane-astro" hidden>
+<div class="card" id="birthBar" style="margin-bottom:12px"></div>
 <section id="stars" class="w" hidden>
     <div class="sec-head"><h2>Your sky</h2><span class="muted tiny">Planet positions are calculated from your birth details. A guide for timing, not a prediction.</span></div>
     <div class="stack">
@@ -1709,8 +1710,16 @@ function renderGuide() {
   const pr = MP_PROMPT[mi];
   el.innerHTML = `<span class="eyebrow">Today's guide</span><div class="gd-moon"><span class="gd-em">${MOON_NAMES[mi][1]}</span><div><div class="gd-t">${MOON_NAMES[mi][0]} · Moon in ${ms}</div><div class="gd-s">${ill}% lit · ${waxing ? "growing, good for starting" : "shrinking, good for finishing"}</div></div></div>${own}<div class="gd-s" style="margin:2px 0 8px">${esc(nxt)} Next full moon ${fd(fm)}. Next new moon ${fd(nm)}.</div><div class="gd-go"><div><div class="gd-h">Go for it</div><div class="gd-b">${esc(g[0])}</div></div><div><div class="gd-h">Go easy on</div><div class="gd-b">${esc(g[1])}</div></div></div>${hit}<div class="gd-h">Journal prompt</div><div class="gd-b"><i>${esc(pr)}</i></div><div class="btns"><button class="ghost small" data-act="guideNote" data-p="${esc(pr)}">Save prompt to Notes</button></div>`;
 }
+function renderBirthBar() {
+  const el = $("#birthBar"); if (!el) return;
+  const b = state.settings && state.settings.birth, ok = b && b.date && b.time;
+  let d = "";
+  if (ok) { try { d = new Date(b.date + "T12:00:00").toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" }) + " · " + b.time + (b.place ? " · " + b.place : ""); } catch (e) { d = b.date + " · " + b.time; } }
+  el.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:0"><span class="eyebrow">Birth details</span><div style="font:600 15px 'Nunito',sans-serif;overflow-wrap:anywhere">${ok ? esc(d) : "Not added yet. Add your birth date, time and place to unlock your chart."}</div>${astroOK() ? "" : `<div class="tiny muted">The sky calculator has not loaded. Check your connection and refresh.</div>`}</div><button class="${ok ? "ghost small" : "primary"}" data-act="birthOpen">${ok ? "✎ Edit" : "Add birth details"}</button></div>`;
+}
 function renderStars() {
   const sec = $("#stars"); if (!sec) return;
+  try { renderBirthBar(); } catch (e) {}
   if (!astroOK()) { sec.hidden = true; return; }
   sec.hidden = false; try { renderGuide(); } catch (e) {} const b = birth();
   const ask = `<div class="empty">Add your birth details once to see this.</div><div class="btns"><button class="ghost small" data-act="birthOpen">Add birth details</button></div>`;
