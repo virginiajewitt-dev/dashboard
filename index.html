@@ -820,9 +820,9 @@ button.gcr{cursor:pointer}
 .wk-add{display:flex;gap:8px;margin-top:10px}.wk-add input{flex:1;min-width:0}
 /* v124: to-do page tidy */
 .tdcard .todo-add{display:grid;grid-template-columns:minmax(0,1fr) 140px auto auto;gap:6px;align-items:center}
-.due-l{display:flex;align-items:center;gap:6px;font:700 12px Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.due-l{position:relative;display:flex;align-items:center;gap:6px;font:700 12px Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .due-l input{min-width:0;width:140px}
-@media(max-width:820px){.tdcard .todo-add{grid-template-columns:minmax(0,1fr) auto auto}.tdcard .todo-add input[type=text]{grid-column:1/-1;grid-row:1}.tdcard .todo-add select{grid-column:1;grid-row:2;min-width:0}.tdcard .todo-add .due-l{grid-column:2;grid-row:2}.tdcard .todo-add .due-l input{width:104px;padding:0 6px;font-size:14px;grid-column:auto;grid-row:auto}.tdcard .todo-add select{padding-left:8px;padding-right:22px}.tdcard .todo-add button.primary{padding:0 12px}.due-l span{display:none}.tdcard .todo-add button{grid-column:3;grid-row:2}}
+@media(max-width:820px){.tdcard .todo-add{grid-template-columns:minmax(0,1fr) auto auto}.tdcard .todo-add input[type=text]{grid-column:1/-1;grid-row:1}.tdcard .todo-add select{grid-column:1;grid-row:2;min-width:0}.tdcard .todo-add .due-l{grid-column:2;grid-row:2}.tdcard .todo-add .due-l input{width:96px;padding:0 4px;font-size:13px;grid-column:auto;grid-row:auto}.tdcard .todo-add select{padding-left:8px;padding-right:22px}.tdcard .todo-add button.primary{padding:0 10px;min-width:0}.tdcard .todo-add{gap:5px}.tdcard .todo-add .due-l{gap:3px}.tdcard .todo-add button.primary::before{display:none}.due-l .due-ph{display:inline;font:700 12px Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.tdcard .todo-add button{grid-column:3;grid-row:2}}
 .gsteps{border-bottom:1px solid var(--line)}
 .gsteps summary{display:flex;align-items:center;gap:8px;padding:8px 4px;cursor:pointer;list-style:none;font:700 15px "Nunito",sans-serif}
 .gsteps summary::-webkit-details-marker{display:none}
@@ -848,6 +848,11 @@ button.gcr{cursor:pointer}
 #dailyGuide .gd-b{font:500 15px/1.35 "Nunito",sans-serif;overflow-wrap:anywhere}
 #dailyGuide .gd-own{background:var(--soft);border-radius:14px;padding:8px 12px;font:600 14px "Nunito",sans-serif;margin:6px 0}
 @media(max-width:480px){#dailyGuide .gd-go{grid-template-columns:1fr}}
+.todo .tn[data-act]{cursor:pointer}
+#todoList .tg>h3,#todoList .tg.flat>h3{margin-top:14px}
+#todoList>.tg:first-child>h3{margin-top:10px}
+.adddate{flex:none;font:600 11px Arial,sans-serif;color:var(--muted);background:transparent;border:1px dashed var(--line,#c9c2b4);border-radius:99px;padding:2px 9px;cursor:pointer}
+.adddate:hover{color:var(--ink,#333)}
 </style>
 </head>
 <body data-tab="home">
@@ -937,7 +942,7 @@ button.gcr{cursor:pointer}
       <div class="todo-add">
         <input id="todoText" type="text" placeholder="Add a to-do…" maxlength="160">
         <select id="todoSection" aria-label="Section"></select>
-        <label class="due-l"><span>Due</span><input id="todoDue" type="date" aria-label="Due date (optional)"></label>
+        <label class="due-l"><span class="due-ph">Due</span><input id="todoDue" type="date" aria-label="Due date (optional)"></label>
         <button class="primary" data-act="todoAdd">Add</button>
       </div>
       <div class="chips" id="todoFilters"></div>
@@ -1984,7 +1989,7 @@ const t3Done = i => { const t = t3Todo(i); if (t) return !!t.done; const sp = t3
 const t3Text = i => { const t = t3Todo(i); if (t) return t.text; const sp = t3Step(i); return sp ? sp.q.t : i.text; };
 const mvBtns = () => "";
 const inT3 = id => state.top3.items.some(x => x.todoId === id);
-const todoRow = (i, pre = "", arrows = "") => { const d = dueInfo(i.due); return `<div class="todo ${i.done ? "done" : (d && d.cls ? d.cls : "")}" ${i.done ? "" : `draggable="true" data-id="${i.id}"`}>${pre}<button class="chk" data-act="todoToggle" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">✓</button><div class="tt"><span class="tn">${esc(i.text)}</span><span class="cat">${esc(i.section)}</span>${d && !i.done ? `<span class="due ${d.cls}">${esc(d.lbl.replace("Overdue · ", ""))}</span>` : ""}${i.sched && !i.done && i.sched.d >= dKey() ? `<span class="due">🕒 ${esc(schedLbl(i).replace(/^Today /, ""))}</span>` : ""}</div>${i.done ? "" : `${arrows}<button class="x t3i ${inT3(i.id) ? "on" : ""}" data-act="todoStar" data-id="${i.id}" aria-label="${inT3(i.id) ? "Move back to list" : "Make Top 3"}" title="${inT3(i.id) ? "Back to list" : "Top 3"}">${inT3(i.id) ? "★" : "☆"}</button><button class="x" data-act="todoMenu" data-id="${i.id}" aria-label="More">⋯</button>`}${i.done ? `<button class="x" data-act="todoDel" data-id="${i.id}" aria-label="Delete">✕</button>` : ""}</div>`; };
+const todoRow = (i, pre = "", arrows = "", o = {}) => { const d = dueInfo(i.due); return `<div class="todo ${i.done ? "done" : (d && d.cls ? d.cls : "")}" ${i.done ? "" : `draggable="true" data-id="${i.id}"`}>${pre}<button class="chk" data-act="todoToggle" data-id="${i.id}" aria-pressed="${!!i.done}" aria-label="Done">✓</button><div class="tt"><span class="tn" ${i.done ? "" : `data-act="todoEdit" data-id="${i.id}" role="button" tabindex="0"`}>${esc(i.text)}</span><span class="cat">${esc(i.section)}</span>${d && !i.done && !o.hideDue && !(i.sched && i.sched.d === dKey() && !/over/.test(d.cls || "")) ? `<span class="due ${d.cls}">${esc(d.lbl.replace("Overdue · ", ""))}</span>` : ""}${o.nudge && !i.done && !i.due && !i.sched ? `<button class="adddate" data-act="addDate" data-k="todo" data-id="${i.id}">📅 add date</button>` : ""}${i.sched && !i.done && i.sched.d >= dKey() ? `<span class="due">🕒 ${esc(schedLbl(i).replace(/^Today /, ""))}</span>` : ""}</div>${i.done ? "" : `${arrows}<button class="x t3i ${inT3(i.id) ? "on" : ""}" data-act="todoStar" data-id="${i.id}" aria-label="${inT3(i.id) ? "Move back to list" : "Make Top 3"}" title="${inT3(i.id) ? "Back to list" : "Top 3"}">${inT3(i.id) ? "★" : "☆"}</button><button class="x" data-act="todoMenu" data-id="${i.id}" aria-label="More">⋯</button>`}${i.done ? `<button class="x" data-act="todoDel" data-id="${i.id}" aria-label="Delete">✕</button>` : ""}</div>`; };
 function renderTop3() {
   if (!$("#top3List")) return;
   const it = state.top3.items;
@@ -2045,29 +2050,39 @@ const dueInfo = d => {
   return diff < 0 ? { cls: "over", lbl: "Overdue · " + lbl } : diff === 0 ? { cls: "today", lbl } : { cls: "", lbl };
 };
 let visIds = [];
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.getAttribute && e.target.getAttribute("role") === "button" && e.target.dataset.act) { e.preventDefault(); e.target.click(); } });
+function syncDue() { const i = $("#todoDue"); if (i && i.closest(".due-l")) i.closest(".due-l").classList.toggle("has", !!i.value); }
+document.addEventListener("input", e => { if (e.target && e.target.id === "todoDue") syncDue(); });
+document.addEventListener("change", e => { if (e.target && e.target.id === "todoDue") syncDue(); });
 function renderTodos() {
   const items = state.todos.items, open = items.filter(i => !i.done), done = items.filter(i => i.done);
   const extra = [...new Set(items.map(i => i.section))].filter(s => !SECTIONS.includes(s));
   const all = SECTIONS.concat(extra);
   $("#todoFilters").innerHTML = ["All", ...all].map(s => `<button class="chip" data-act="todoFilter" data-s="${esc(s)}" aria-pressed="${todoFilter === s}">${esc(s)}${s === "All" ? ` (${open.length})` : ` (${open.filter(i => i.section === s).length})`}</button>`).join("");
   const inF = i => todoFilter === "All" || i.section === todoFilter;
-  const rest = open.filter(i => inF(i)).sort((x, y) => (inT3(y.id) ? 1 : 0) - (inT3(x.id) ? 1 : 0));
-  const tk = dKey(), isTd = i => (i.due && i.due <= tk) || (i.sched && i.sched.d === tk);
-  const todayL = rest.filter(isTd).sort((x, y) => ((x.sched && x.sched.d === tk ? x.sched.s : 9999) - (y.sched && y.sched.d === tk ? y.sched.s : 9999))), laterL = rest.filter(i => !isTd(i));
-  visIds = laterL.map(i => i.id);
-  const t3Rows = state.top3.items.map(x => { const t = x.todoId && items.find(q => q.id === x.todoId); if (t || x.step || t3Done(x) || todoFilter !== "All") return ""; return `<div class="todo"><button class="chk" data-act="top3Toggle" data-id="${x.id}" aria-pressed="false" aria-label="Done">✓</button><div class="tt"><span class="tn">${esc(x.text)}</span></div><button class="x t3i on" data-act="top3Del" data-id="${x.id}" aria-label="Remove from Top 3" title="Remove from Top 3">★</button><button class="x" data-act="top3Edit" data-id="${x.id}" aria-label="Edit">⋯</button></div>`; }).join("");
-  let html = "";
-  if (todayL.length) html += `<div class="tg"><h3>Today <span>${todayL.length}</span></h3>${todayL.map(i => todoRow(i)).join("")}</div>`;
+  const tk = dKey(), tm = dKey(addDays(startOfDay(new Date()), 1)), wd = startOfDay(new Date()).getDay(), wend = dKey(addDays(startOfDay(new Date()), wd === 0 ? 0 : 7 - wd));
+  const effD = i => (i.sched && i.sched.d >= tk ? i.sched.d : "") || i.due || "";
+  const ents = [];
+  open.filter(inF).forEach(i => ents.push({ d: effD(i), t: i.sched && i.sched.d === tk ? i.sched.s : 9999, star: inT3(i.id) ? 0 : 1, kind: "todo", i }));
   if (todoFilter === "All") {
-    const wk = weekGet(), gs = [];
-    wk.items.forEach((g, n) => { if (!(g && g.text)) return; const st = g.steps || [], open2 = st.filter(q => !q.d); if (!open2.length) return; const key = g.id || String(n); gs.push(`<details class="gsteps" data-k="${key}" ${wkOpen.has(key) ? "open" : ""}><summary><span class="gsn">🎯 ${esc(g.text)}</span><span class="gsc">${st.length - open2.length} of ${st.length}</span></summary>${open2.map(q => `<div class="todo"><button class="chk" data-act="wkStepQ" data-g="${n}" data-s="${q.id}" aria-pressed="false" aria-label="Done">✓</button><div class="tt"><span class="tn">${esc(q.t)}</span></div><button class="x t3i ${state.top3.items.some(x => x.step && x.step.s === q.id) ? "on" : ""}" data-act="wkStepStar" data-g="${n}" data-s="${q.id}" aria-label="Top 3" title="Top 3">${state.top3.items.some(x => x.step && x.step.s === q.id) ? "★" : "☆"}</button><button class="x" data-act="wkStepEdit" data-g="${n}" data-s="${q.id}" data-from="todo" aria-label="Edit step">⋯</button></div>`).join("")}</details>`); });
-    if (gs.length) html += `<div class="tg"><h3>Weekly goals <span>${gs.length}</span></h3>${gs.join("")}</div>`;
+    weekGet().items.forEach((g, n) => { if (!(g && g.text)) return; (g.steps || []).forEach(q => { if (!q.d) ents.push({ d: q.due || "", t: 9999, star: state.top3.items.some(x => x.step && x.step.s === q.id) ? 0 : 1, kind: "step", n, g, q }); }); });
+    state.top3.items.forEach(x => { const t = x.todoId && items.find(q => q.id === x.todoId); if (t || x.step || t3Done(x)) return; ents.push({ d: "", t: 9999, star: 0, kind: "free", x }); });
   }
-  if (laterL.length || t3Rows) html += `<div class="tg flat">${todayL.length ? `<h3>Everything else <span>${laterL.length}</span></h3>` : ""}${t3Rows}${laterL.map(i => todoRow(i)).join("")}</div>`;
+  const stepRow = (e, o) => { const { n, g, q } = e, on = state.top3.items.some(x => x.step && x.step.s === q.id), di = dueInfo(q.due); return `<div class="todo ${di && di.cls ? di.cls : ""}"><button class="chk" data-act="wkStepQ" data-g="${n}" data-s="${q.id}" aria-pressed="false" aria-label="Done">✓</button><div class="tt"><span class="tn" data-act="wkStepEdit" data-g="${n}" data-s="${q.id}" data-from="todo" role="button" tabindex="0">${esc(q.t)}</span><span class="cat">🎯 ${esc(g.text)}</span>${di && !o.hideDue ? `<span class="due ${di.cls}">${esc(di.lbl.replace("Overdue · ", ""))}</span>` : ""}${!q.due && o.nudge ? `<button class="adddate" data-act="addDate" data-k="step" data-g="${n}" data-s="${q.id}">📅 add date</button>` : ""}</div><button class="x t3i ${on ? "on" : ""}" data-act="wkStepStar" data-g="${n}" data-s="${q.id}" aria-label="Top 3" title="Top 3">${on ? "★" : "☆"}</button><button class="x" data-act="wkStepEdit" data-g="${n}" data-s="${q.id}" data-from="todo" aria-label="Edit step">⋯</button></div>`; };
+  const freeRow = x => `<div class="todo"><button class="chk" data-act="top3Toggle" data-id="${x.id}" aria-pressed="false" aria-label="Done">✓</button><div class="tt"><span class="tn" data-act="top3Edit" data-id="${x.id}" role="button" tabindex="0">${esc(x.text)}</span></div><button class="x t3i on" data-act="top3Del" data-id="${x.id}" aria-label="Remove from Top 3" title="Remove from Top 3">★</button><button class="x" data-act="top3Edit" data-id="${x.id}" aria-label="Edit">⋯</button></div>`;
+  const rowOf = (e, o) => e.kind === "todo" ? todoRow(e.i, "", "", o) : e.kind === "step" ? stepRow(e, o) : freeRow(e.x);
+  const GR = [["Overdue", e => e.d && e.d < tk, 0], ["Today", e => e.d === tk, 1], ["Tomorrow", e => e.d === tm, 1], ["This week", e => e.d > tm && e.d <= wend, 0], ["Later", e => e.d > wend, 0], ["No date", e => !e.d, 0, 1]];
+  let html = "";
+  GR.forEach(([name, test, hide, nud]) => {
+    const g = ents.filter(test).sort((x, y) => (x.d || "9") < (y.d || "9") ? -1 : (x.d || "9") > (y.d || "9") ? 1 : x.star - y.star || x.t - y.t);
+    if (!g.length) return;
+    html += `<div class="tg ${name === "No date" ? "flat" : ""}"><h3>${name} <span>${g.length}</span></h3>${g.map(e => rowOf(e, { hideDue: !!hide, nudge: !!nud })).join("")}</div>`;
+  });
+  visIds = [];
   if (!html) html = `<div class="empty">Nothing open here. Nice. ✨</div>`;
   const dn = done.filter(i => todoFilter === "All" || i.section === todoFilter);
   if (dn.length) html += `<details class="tg donegrp"><summary>Done <span>${dn.length}</span></summary><div style="text-align:right;margin:4px 0"><button class="ghost small" data-act="todosClearDone">Clear done</button></div>${dn.slice(0, 15).map(i => todoRow(i)).join("")}</details>`;
-  $("#todoList").innerHTML = html;
+  $("#todoList").innerHTML = html; syncDue();
   const opts = all.map(s => `<option>${esc(s)}</option>`).join("");
   [["#todoSection", opts], ["#dumpSection", opts]].forEach(([sel, o]) => { const el = $(sel), v = el.value; el.innerHTML = o; if (v) el.value = v; });
 }
@@ -2235,6 +2250,8 @@ const ACT = {
   todoEdit: b => { const i = state.todos.items.find(x => x.id === b.dataset.id); if (!i) return;
     const secs = SECTIONS.concat([...new Set(state.todos.items.map(x => x.section))].filter(x => !SECTIONS.includes(x)));
     openSheet("Edit to-do", `<div class="card"><span class="eyebrow">What</span><input id="teText" type="text" value="${esc(i.text)}" maxlength="200"><span class="eyebrow" style="margin-top:12px;display:block">Due date</span><input id="teDue" type="date" value="${esc(i.due || "")}"><div class="btns"><button data-act="teToday">Today</button><button data-act="teTomorrow">Tomorrow</button><button data-act="teNextWeek">Next week</button><button class="ghost" data-act="teNoDate">No date</button></div><span class="eyebrow" style="margin-top:12px;display:block">Category</span><select id="teSec">${secs.map(x => `<option ${x === i.section ? "selected" : ""}>${esc(x)}</option>`).join("")}</select><div class="btns" style="margin-top:14px"><button class="primary" data-act="todoEditSave" data-id="${i.id}">Save</button><button class="ghost" data-act="sheetClose">Cancel</button></div></div>`); },
+  addDate: b => { const at = `data-k="${b.dataset.k}" data-id="${b.dataset.id || ""}" data-g="${b.dataset.g || ""}" data-s="${b.dataset.s || ""}"`; openSheet("Add a date", `<div class="card"><div class="btns"><button data-act="adSet" data-v="0" ${at}>Today</button><button data-act="adSet" data-v="1" ${at}>Tomorrow</button><button data-act="adSet" data-v="7" ${at}>Next week</button></div><span class="eyebrow" style="display:block;margin-top:12px">Or pick a day</span><input id="adDue" type="date" style="margin:6px 0 10px"><div class="btns"><button class="primary" data-act="adSet" data-v="pick" ${at}>Save</button><button class="ghost" data-act="sheetClose">Cancel</button></div></div>`); },
+  adSet: b => { const v = b.dataset.v === "pick" ? ($("#adDue").value || "") : dKey(addDays(startOfDay(new Date()), +b.dataset.v)); if (!v) { $("#adDue").focus(); return; } if (b.dataset.k === "todo") update("todos", s => { const i = s.items.find(x => x.id === b.dataset.id); if (i) i.due = v; }); else wkMut(+b.dataset.g, x => { const q = (x.steps || []).find(z => z.id === b.dataset.s); if (q) q.due = v; }); closeSheet(); },
   teToday: () => { $("#teDue").value = dKey(); },
   teTomorrow: () => { $("#teDue").value = dKey(addDays(startOfDay(new Date()), 1)); },
   teNextWeek: () => { $("#teDue").value = dKey(addDays(startOfDay(new Date()), 7)); },
@@ -2950,8 +2967,8 @@ Object.assign(ACT, {
   weekGoal: b => wkSheet(+b.dataset.i),
   todoWeekGoal: b => { const i = state.todos.items.find(x => x.id === b.dataset.id); if (!i) return; const w = weekGet(); const n = [0, 1, 2].find(k => !(w.items[k] && w.items[k].text)); if (n === undefined) { toast("Your 3 weekly goals are full. Finish or rename one first."); return; } wkMut(n, x => { x.text = i.text.slice(0, 90); x.done = false; x.steps = []; }); toast("Added as weekly goal " + (n + 1) + "."); },
   wkStepStar: b => { const n = +b.dataset.g, id = b.dataset.s, g = weekGet().items[n], q = g && (g.steps || []).find(z => z.id === id); if (!q) return; const ex = state.top3.items.find(x => x.step && x.step.s === id); if (ex) { update("top3", st => { st.items = st.items.filter(x => x.id !== ex.id); }); return; } if (t3Open().length >= 3) { toast("Your Top 3 is full. Un-star one first."); return; } update("top3", st => st.items.push({ id: uid(), text: q.t, done: false, todoId: null, step: { g: g.id, s: id } })); },
-  wkStepEdit: b => { const n = +b.dataset.g, id = b.dataset.s, g = weekGet().items[n], q = g && (g.steps || []).find(z => z.id === id); if (!q) return; openSheet("Edit step", `<div class="card"><span class="eyebrow">${esc(g.text)}</span><input id="wkEd" type="text" maxlength="90" value="${esc(q.t)}" style="margin:8px 0" aria-label="Step"><div class="btns"><button class="primary" data-act="wkStepSave" data-g="${n}" data-s="${id}" data-from="${b.dataset.from || "todo"}">Save</button><button class="ghost" data-act="wkStepRemove" data-g="${n}" data-s="${id}" data-from="${b.dataset.from || "todo"}">Delete step</button></div></div>`); setTimeout(() => { const i = $("#wkEd"); if (i) i.focus(); }, 50); },
-  wkStepSave: b => { const n = +b.dataset.g, id = b.dataset.s, v = ($("#wkEd").value || "").trim().slice(0, 90); if (!v) { $("#wkEd").focus(); return; } wkMut(n, x => { const q = (x.steps || []).find(z => z.id === id); if (q) q.t = v; }); if (b.dataset.from === "sheet") wkSheet(n); else closeSheet(); },
+  wkStepEdit: b => { const n = +b.dataset.g, id = b.dataset.s, g = weekGet().items[n], q = g && (g.steps || []).find(z => z.id === id); if (!q) return; openSheet("Edit step", `<div class="card"><span class="eyebrow">${esc(g.text)}</span><input id="wkEd" type="text" maxlength="90" value="${esc(q.t)}" style="margin:8px 0" aria-label="Step"><span class="eyebrow" style="display:block;margin-top:6px">Due date</span><input id="wkEdDue" type="date" value="${esc(q.due || "")}" style="margin:6px 0 10px"><div class="btns"><button class="primary" data-act="wkStepSave" data-g="${n}" data-s="${id}" data-from="${b.dataset.from || "todo"}">Save</button><button class="ghost" data-act="wkStepRemove" data-g="${n}" data-s="${id}" data-from="${b.dataset.from || "todo"}">Delete step</button></div></div>`); setTimeout(() => { const i = $("#wkEd"); if (i) i.focus(); }, 50); },
+  wkStepSave: b => { const n = +b.dataset.g, id = b.dataset.s, v = ($("#wkEd").value || "").trim().slice(0, 90); if (!v) { $("#wkEd").focus(); return; } wkMut(n, x => { const q = (x.steps || []).find(z => z.id === id); if (q) { q.t = v; const dv = $("#wkEdDue") ? $("#wkEdDue").value : ""; if (dv) q.due = dv; else delete q.due; } }); if (b.dataset.from === "sheet") wkSheet(n); else closeSheet(); },
   wkStepRemove: b => { const n = +b.dataset.g, id = b.dataset.s; wkMut(n, x => { x.steps = (x.steps || []).filter(z => z.id !== id); x.done = x.steps.length > 0 && x.steps.every(z => z.d); }); if (state.top3.items.some(x => x.step && x.step.s === id)) update("top3", st => { st.items = st.items.filter(x => !(x.step && x.step.s === id)); }); if (b.dataset.from === "sheet") wkSheet(n); else closeSheet(); },
   wkGoalRename: b => { const n = +b.dataset.g, v = ($("#wkGoalIn").value || "").trim().slice(0, 90); if (!v) { $("#wkGoalIn").focus(); return; } wkMut(n, x => { x.text = v; }); wkSheet(n); },
   top3Edit: b => { const x = state.top3.items.find(i => i.id === b.dataset.id); if (!x) return; openSheet("Edit", `<div class="card"><input id="wkEd" type="text" maxlength="160" value="${esc(x.text)}" style="margin:8px 0" aria-label="Task"><div class="btns"><button class="primary" data-act="top3EditSave" data-id="${x.id}">Save</button><button class="ghost" data-act="top3Del" data-id="${x.id}">Delete</button></div></div>`); },
